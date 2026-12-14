@@ -10,12 +10,10 @@ import {
   Lock,
   Mail,
   ShieldCheck,
-  Zap,
 } from "lucide-react";
 import { Link, Navigate, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { useAuth } from "@/auth/AuthProvider";
 import { BrandLockup } from "@/components/brand/BrandMark";
-import { Globe3D, GlobeSatellite } from "@/components/motion/Globe3D";
 import { ThemeToggle } from "@/components/theme/ThemeToggle";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -91,6 +89,33 @@ function WorkspaceChip({
   );
 }
 
+/** Google "G" mark in its official four brand colours. */
+function GoogleIcon({ className }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 48 48" className={className} aria-hidden>
+      <path
+        fill="#FFC107"
+        d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.9 1.2 8 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"
+      />
+      <path
+        fill="#FF3D00"
+        d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.9 1.2 8 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"
+      />
+      <path
+        fill="#4CAF50"
+        d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"
+      />
+      <path
+        fill="#1976D2"
+        d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"
+      />
+    </svg>
+  );
+}
+
+/** Set before leaving for Google so the return trip re-runs the membership check. */
+const OAUTH_RETURN_KEY = "ijaaro-oauth-return";
+
 function FieldLabel({ htmlFor, children, aside }: { htmlFor: string; children: ReactNode; aside?: ReactNode }) {
   return (
     <div className="mb-1.5 flex items-center justify-between">
@@ -135,6 +160,7 @@ export function LoginPage() {
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const [googleBusy, setGoogleBusy] = useState(false);
   const [workspace, setWorkspace] = useState<WorkspacePreview | null>(null);
   const notice = (location.state as { notice?: string } | null)?.notice ?? null;
 
@@ -277,6 +303,48 @@ export function LoginPage() {
     window.location.assign(`${root}/login${emailPart ? `?${emailPart.slice(1)}` : ""}`);
   };
 
+  const signInWithGoogle = async () => {
+    setError(null);
+    setGoogleBusy(true);
+    try {
+      window.sessionStorage.setItem(OAUTH_RETURN_KEY, "1");
+    } catch {
+      /* storage blocked: the platform membership check still runs */
+    }
+    const { error: oauthError } = await supabase.auth.signInWithOAuth({
+      provider: "google",
+      options: {
+        // Come back to this same login page (same workspace subdomain, same ?tenant / ?next).
+        redirectTo: `${window.location.origin}/login${window.location.search}`,
+        queryParams: { prompt: "select_account" },
+      },
+    });
+    if (oauthError) {
+      window.sessionStorage.removeItem(OAUTH_RETURN_KEY);
+      setGoogleBusy(false);
+      setError(oauthError.message);
+    }
+  };
+
+  // Back from Google: apply the same membership rules as password sign-in.
+  useEffect(() => {
+    if (loading || !session) return;
+    let pending = false;
+    try {
+      pending = window.sessionStorage.getItem(OAUTH_RETURN_KEY) === "1";
+    } catch {
+      pending = false;
+    }
+    if (!pending) return;
+    window.sessionStorage.removeItem(OAUTH_RETURN_KEY);
+    const denied = assertAllowed(memberships);
+    if (denied) {
+      void signOut();
+      setError(denied);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [loading, session, memberships]);
+
   const onSubmit = async (e: FormEvent) => {
     e.preventDefault();
     if (isPlatformLogin && workspaceKey) {
@@ -341,9 +409,17 @@ export function LoginPage() {
 
   return (
     <div className="flex min-h-screen bg-background text-foreground">
-      {/* ---------- Left: brand panel with the 3D globe ---------- */}
-      <aside className="relative hidden w-[52%] shrink-0 flex-col overflow-hidden bg-[#01302b] p-10 text-white lg:flex">
+      {/* ---------- Left: brand panel with the hero scene ---------- */}
+      <aside className="relative hidden w-[52%] shrink-0 flex-col overflow-hidden bg-brand-teal p-10 text-white lg:flex">
         <div className="bg-grid-on-dark pointer-events-none absolute inset-0" aria-hidden />
+        <div
+          className="pointer-events-none absolute -bottom-24 -right-24 h-72 w-72 rounded-full bg-brand-power"
+          aria-hidden
+        />
+        <div
+          className="pointer-events-none absolute -bottom-10 -right-10 h-72 w-72 rounded-full border-2 border-dashed border-white/25 animate-spin-slow"
+          aria-hidden
+        />
 
         <Link to={homeHref} className="relative z-10 inline-flex w-fit">
           {tenantLogo ? (
@@ -358,22 +434,31 @@ export function LoginPage() {
         </Link>
 
         <div className="relative z-0 flex flex-1 items-center justify-center py-4">
-          <Globe3D className="w-[min(40vw,560px)]">
-            <GlobeSatellite className="left-[-2%] top-[18%]" depth={130}>
+          <div className="relative w-full max-w-[640px]">
+            <img
+              src="/brand/hero-scene.webp"
+              width={1536}
+              height={1024}
+              alt=""
+              decoding="async"
+              draggable={false}
+              className="animate-float-slow h-auto w-full select-none drop-shadow-[0_30px_40px_rgba(0,0,0,0.35)]"
+            />
+            <div className="animate-float absolute left-[-2%] top-[6%] rounded-2xl border border-border bg-card px-3 py-2 shadow-xl dark:border-white/10 dark:bg-[#08201c]">
               <WorkspaceChip
                 icon={Building2}
-                color="#1fbfa6"
+                color="#0a6b5f"
                 name={tenantSlug ? tenantDisplay || tenantSlug : "Hodan Properties"}
                 kind={tenantSlug ? "Your workspace" : "Landlord"}
               />
-            </GlobeSatellite>
-            <GlobeSatellite className="bottom-[14%] left-[-4%]" depth={160} delay={700}>
-              <WorkspaceChip icon={Zap} color="#fd8901" name="Somali Power Co" kind="Electricity" />
-            </GlobeSatellite>
-            <GlobeSatellite className="bottom-[22%] right-[-4%]" depth={110} delay={1400}>
+            </div>
+            <div
+              className="animate-float absolute bottom-[8%] right-[-2%] rounded-2xl border border-border bg-card px-3 py-2 shadow-xl dark:border-white/10 dark:bg-[#08201c]"
+              style={{ animationDelay: "1.2s" }}
+            >
               <WorkspaceChip icon={Droplets} color="#14a08b" name="Banadir Water" kind="Water company" />
-            </GlobeSatellite>
-          </Globe3D>
+            </div>
+          </div>
         </div>
 
         <div className="relative z-10 max-w-md">
@@ -428,7 +513,11 @@ export function LoginPage() {
         </div>
 
         <div className="relative flex flex-1 items-center justify-center py-8">
-          <div className="animate-fade-up w-full max-w-[420px]">
+          <div className="animate-fade-up relative w-full max-w-[460px] overflow-hidden rounded-3xl border border-border bg-card p-6 shadow-[0_24px_60px_-30px_rgba(2,73,66,0.45)] sm:p-8 dark:border-white/10 dark:bg-[#08201c]">
+            <div className="absolute inset-x-0 top-0 flex h-1.5" aria-hidden>
+              <span className="w-3/4 bg-brand-teal dark:bg-brand-lime" />
+              <span className="w-1/4 bg-brand-power" />
+            </div>
             <h1 className="font-display text-[2rem] font-extrabold tracking-tight text-foreground">
               {tr(lang, "Welcome back", "Ku soo dhowow")}{" "}
               <span className="inline-block origin-[70%_70%] animate-[ij-wiggle_1.2s_ease-in-out_2]">
@@ -499,6 +588,26 @@ export function LoginPage() {
                 {notice}
               </p>
             )}
+
+            <button
+              type="button"
+              onClick={() => void signInWithGoogle()}
+              disabled={googleBusy || submitting || !isSupabaseConfigured}
+              className="group mt-5 flex h-11 w-full items-center justify-center gap-3 rounded-xl border border-border bg-card text-[14px] font-semibold text-foreground shadow-sm transition-all hover:-translate-y-0.5 hover:border-brand-teal/40 hover:shadow-md active:scale-[0.98] disabled:pointer-events-none disabled:opacity-60 dark:border-white/15 dark:bg-white/[0.04] dark:hover:border-brand-lime/50"
+            >
+              {googleBusy ? (
+                <Loader2 className="h-5 w-5 animate-spin" />
+              ) : (
+                <GoogleIcon className="h-5 w-5 transition-transform group-hover:scale-110" />
+              )}
+              {tr(lang, "Continue with Google", "Ku gal Google")}
+            </button>
+
+            <div className="mt-5 flex items-center gap-3 text-[11px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">
+              <span className="h-px flex-1 bg-border dark:bg-white/10" />
+              {tr(lang, "or with email", "ama iimayl")}
+              <span className="h-px flex-1 bg-border dark:bg-white/10" />
+            </div>
 
             <form className="mt-5 space-y-4" onSubmit={(e) => void onSubmit(e)}>
               <div>

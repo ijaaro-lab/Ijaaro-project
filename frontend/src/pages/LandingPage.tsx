@@ -25,7 +25,7 @@ import {
   Zap,
 } from "lucide-react";
 import { BrandLockup, IjaaroMark } from "@/components/brand/BrandMark";
-import { CountUp, Reveal, TiltCard, useInView } from "@/components/motion/motion";
+import { Reveal, TiltCard, useInView } from "@/components/motion/motion";
 import { Globe3D, GlobeSatellite } from "@/components/motion/Globe3D";
 import { ThemeToggle } from "@/components/theme/ThemeToggle";
 import { Button } from "@/components/ui/button";
@@ -283,35 +283,6 @@ function SiteHeader({ lang }: { lang: Lang }) {
 /* Hero                                                                */
 /* ------------------------------------------------------------------ */
 
-function StatCard({
-  icon: Icon,
-  label,
-  value,
-  hint,
-  iconClass,
-}: {
-  icon: typeof Home;
-  label: string;
-  value: ReactNode;
-  hint: string;
-  iconClass: string;
-}) {
-  return (
-    <div className="flex items-center gap-3 text-left">
-      <span className={cn("flex h-11 w-11 items-center justify-center rounded-xl", iconClass)}>
-        <Icon className="h-5 w-5" />
-      </span>
-      <span className="flex flex-col">
-        <span className="text-[11px] font-semibold text-muted-foreground">{label}</span>
-        <span className="font-display text-xl font-extrabold leading-tight text-foreground">
-          {value}
-        </span>
-        <span className="text-[10px] font-semibold text-brand-green dark:text-brand-lime">{hint}</span>
-      </span>
-    </div>
-  );
-}
-
 function Hero({ lang }: { lang: Lang }) {
   const checks = [
     tr(lang, "Property Management", "Maamulka guryaha"),
@@ -323,17 +294,8 @@ function Hero({ lang }: { lang: Lang }) {
   return (
     <section id="top" className="relative overflow-hidden bg-brand-teal pb-32 text-white sm:pb-36">
       <div className="bg-grid-on-dark pointer-events-none absolute inset-0" aria-hidden />
-      {/* solid orange brand sweep (no gradient) */}
-      <div
-        className="pointer-events-none absolute -right-40 top-1/2 hidden h-[760px] w-[760px] -translate-y-1/2 rounded-full border-[18px] border-brand-power/90 lg:block"
-        aria-hidden
-      />
-      <div
-        className="animate-spin-slow pointer-events-none absolute -right-24 top-1/2 hidden h-[620px] w-[620px] -translate-y-1/2 rounded-full border border-dashed border-white/20 lg:block"
-        aria-hidden
-      />
 
-      <div className="relative mx-auto grid max-w-7xl items-center gap-6 px-4 pt-14 sm:px-6 lg:grid-cols-[1.1fr_1fr] lg:pt-16">
+      <div className="relative mx-auto grid max-w-7xl items-center gap-6 px-4 pt-14 sm:px-6 lg:grid-cols-[1fr_1.15fr] lg:pt-16">
         <div>
           <span className="animate-fade-up inline-flex items-center gap-2 rounded-full border border-white/25 bg-white/10 px-3.5 py-1.5 text-[12px] font-semibold">
             <span className="h-2 w-2 rounded-full bg-brand-power animate-blink" />
@@ -398,46 +360,30 @@ function Hero({ lang }: { lang: Lang }) {
           </ul>
         </div>
 
-        {/* Big 3D network globe */}
-        <div className="relative flex justify-center lg:justify-end">
-          <Globe3D tone="night" className="w-[min(92vw,560px)]">
-            <GlobeSatellite className="right-[-2%] top-[6%] hidden sm:block" depth={150}>
-              <StatCard
-                icon={Wallet}
-                label="Rent Collection"
-                value={<CountUp value={12400} prefix="$" />}
-                hint="↑ +8% this month"
-                iconClass="bg-brand-teal text-white"
+        {/* Hero scene: building, dashboard, phone and meters */}
+        <div className="relative flex justify-center lg:-mr-10 lg:justify-end xl:-mr-20">
+          <div
+            className="animate-spin-slow pointer-events-none absolute left-1/2 top-[46%] hidden aspect-square w-[88%] -translate-x-1/2 -translate-y-1/2 rounded-full border border-dashed border-white/20 sm:block"
+            aria-hidden
+          />
+          <TiltCard className="relative w-full max-w-[760px]">
+            <div className="animate-fade-up" style={{ animationDelay: "200ms" }}>
+              <img
+                src="/brand/hero-scene.webp"
+                width={1536}
+                height={1024}
+                alt={tr(
+                  lang,
+                  "IJAARO dashboard on a laptop and phone in front of an apartment building, with keys and utility meters",
+                  "Dashboard-ka IJAARO oo ku jira laptop iyo telefoon, dhismo guryo ah, furayaal iyo mitirro",
+                )}
+                fetchPriority="high"
+                decoding="async"
+                className="animate-float-slow h-auto w-full select-none drop-shadow-[0_30px_40px_rgba(0,0,0,0.35)]"
+                draggable={false}
               />
-            </GlobeSatellite>
-            <GlobeSatellite className="left-[2%] top-[24%] hidden sm:block" depth={120} delay={500}>
-              <StatCard
-                icon={Home}
-                label="Properties"
-                value={<CountUp value={24} />}
-                hint="Active properties"
-                iconClass="bg-brand-teal/10 text-brand-teal dark:bg-white/10 dark:text-white"
-              />
-            </GlobeSatellite>
-            <GlobeSatellite className="bottom-[18%] left-[4%] hidden sm:block" depth={170} delay={1000}>
-              <StatCard
-                icon={Users}
-                label="Tenants"
-                value={<CountUp value={186} />}
-                hint="Active tenants"
-                iconClass="bg-brand-teal/10 text-brand-teal dark:bg-white/10 dark:text-white"
-              />
-            </GlobeSatellite>
-            <GlobeSatellite className="bottom-[10%] right-[0%] hidden sm:block" depth={130} delay={1500}>
-              <StatCard
-                icon={Zap}
-                label="Utility Bills"
-                value={<CountUp value={3620} prefix="$" />}
-                hint="Water & Electricity"
-                iconClass="bg-brand-power/15 text-brand-power"
-              />
-            </GlobeSatellite>
-          </Globe3D>
+            </div>
+          </TiltCard>
         </div>
       </div>
     </section>
