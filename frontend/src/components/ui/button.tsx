@@ -8,11 +8,11 @@ const buttonVariants = cva(
     variants: {
       variant: {
         primary:
-          "bg-brand-green text-white shadow-[0_10px_24px_-12px_rgba(22,163,74,0.7)] hover:-translate-y-0.5 hover:bg-[#15913f] dark:bg-brand-lime dark:text-[#04120a] dark:hover:bg-[#2fd46b]",
+          "bg-brand-power text-white shadow-[0_10px_24px_-12px_rgba(253,137,1,0.75)] hover:-translate-y-0.5 hover:bg-[#e67900]",
         secondary:
-          "bg-brand-green text-white hover:bg-[#15913f] dark:bg-brand-lime dark:text-[#04120a] dark:hover:bg-[#2fd46b]",
+          "bg-brand-teal text-white hover:bg-[#03332e] dark:bg-brand-lime dark:text-[#022420] dark:hover:bg-[#19a891]",
         outline:
-          "border border-border bg-card text-foreground hover:-translate-y-0.5 hover:border-brand-green/60 dark:border-white/15 dark:bg-white/5 dark:hover:border-brand-lime/60",
+          "border border-brand-teal/25 bg-card text-brand-teal hover:-translate-y-0.5 hover:border-brand-teal dark:border-white/15 dark:bg-white/5 dark:text-foreground dark:hover:border-brand-lime/60",
         ghost:
           "text-foreground hover:bg-muted dark:text-[#e8eef6] dark:hover:bg-white/5",
         destructive:

@@ -19,7 +19,7 @@ export function ThemeToggle({ className, variant = "default" }: Props) {
       className={cn(
         "inline-flex h-9 w-9 items-center justify-center rounded-lg transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
         variant === "default" &&
-          "rounded-full border border-border bg-card text-[#c99a00] hover:rotate-12 hover:border-brand-power dark:border-white/10 dark:bg-white/5 dark:text-brand-power dark:hover:border-brand-power/60",
+          "rounded-full border border-border bg-card text-[#c96a00] hover:rotate-12 hover:border-brand-power dark:border-white/10 dark:bg-white/5 dark:text-brand-power dark:hover:border-brand-power/60",
         variant === "ghost" &&
           "text-muted-foreground hover:bg-muted hover:text-foreground",
         variant === "on-dark" &&

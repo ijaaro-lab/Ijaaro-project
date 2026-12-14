@@ -29,7 +29,7 @@ type PaidRow = Pick<RentPayment, "amount" | "reviewed_at" | "submitted_at">;
 type ChargeRow = Pick<RentCharge, "amount_due" | "due_date" | "status">;
 
 const card =
-  "rounded-2xl border border-border bg-card shadow-[0_1px_2px_rgba(11,31,58,0.04)] dark:border-white/[0.07] dark:bg-[#0b1526] dark:shadow-none";
+  "rounded-2xl border border-border bg-card shadow-[0_1px_2px_rgba(2,73,66,0.04)] dark:border-white/[0.07] dark:bg-[#08201c] dark:shadow-none";
 
 const METHOD_LABEL: Record<string, string> = {
   cash: "Cash",
@@ -145,7 +145,7 @@ function KpiCard({
             className={cn(
               "mt-2 inline-flex rounded-full px-2 py-0.5 text-[10px] font-semibold",
               hintTone === "good" && "bg-brand-green/10 text-brand-green dark:text-brand-lime",
-              hintTone === "warn" && "bg-brand-power/15 text-[#a17c00] dark:text-brand-power",
+              hintTone === "warn" && "bg-brand-power/15 text-[#c96a00] dark:text-brand-power",
               hintTone === "bad" && "bg-red-500/10 text-red-500",
               hintTone === "muted" && "bg-muted text-muted-foreground",
             )}
@@ -280,9 +280,9 @@ function OccupancyDonut({
   const r = 62;
   const c = 2 * Math.PI * r;
   const segments = [
-    { label: "Occupied", value: occupied, color: "#2b8cff" },
-    { label: "Available", value: available, color: "#22c55e" },
-    { label: "Other status", value: other, color: "#f5c400" },
+    { label: "Occupied", value: occupied, color: "#14a08b" },
+    { label: "Available", value: available, color: "#fd8901" },
+    { label: "Other status", value: other, color: "#94a3b8" },
   ];
   let offset = 0;
 
@@ -487,7 +487,7 @@ export function LandlordDashboard() {
       {/* Greeting banner — solid colour + blueprint grid, no gradient */}
       <Reveal
         variant="zoom"
-        className="relative overflow-hidden rounded-3xl bg-[#0d3b2a] p-6 text-white sm:p-7 dark:border dark:border-brand-lime/20 dark:bg-[#0a2a1f]"
+        className="relative overflow-hidden rounded-3xl bg-[#024942] p-6 text-white sm:p-7 dark:border dark:border-brand-lime/20 dark:bg-[#03302b]"
       >
         <div className="bg-grid-on-dark pointer-events-none absolute inset-0" aria-hidden />
         <div className="relative flex items-center justify-between gap-6">
@@ -524,7 +524,7 @@ export function LandlordDashboard() {
           <div className="hidden shrink-0 sm:block">
             <div className="animate-float relative flex h-28 w-28 items-center justify-center rounded-full border border-white/15 bg-white/[0.06]">
               <span className="animate-pulse-ring absolute inset-0 rounded-full border-2 border-brand-lime/60" />
-              <IjaaroMark className="h-16" />
+              <IjaaroMark tone="light" className="h-16" />
             </div>
           </div>
         </div>
@@ -541,7 +541,7 @@ export function LandlordDashboard() {
           delay={0}
           icon={Wallet}
           label="Rent collected"
-          color="#22c55e"
+          color="#1fbfa6"
           value={<CountUp value={collectedNow} prefix="$" decimals={collectedNow % 1 ? 2 : 0} />}
           hint={
             change == null
@@ -555,7 +555,7 @@ export function LandlordDashboard() {
           delay={80}
           icon={PieChart}
           label="Occupancy"
-          color="#2b8cff"
+          color="#14a08b"
           value={<CountUp value={occupancyPct} suffix="%" />}
           hint={`${occupied} of ${properties.length} occupied`}
           hintTone="good"
@@ -567,7 +567,7 @@ export function LandlordDashboard() {
           delay={160}
           icon={CreditCard}
           label="Pending approvals"
-          color="#f5c400"
+          color="#fd8901"
           value={<CountUp value={pending.length} />}
           hint={pending.length ? `${money(pending.reduce((s, p) => s + Number(p.amount || 0), 0))} to review` : "All caught up"}
           hintTone={pending.length ? "warn" : "good"}
@@ -598,7 +598,7 @@ export function LandlordDashboard() {
             <h3 className="flex items-center gap-2 font-display text-base font-bold text-foreground">
               Payments to review
               {pending.length > 0 && (
-                <span className="rounded-full bg-brand-power/15 px-2 py-0.5 text-[10px] font-bold text-[#a17c00] dark:text-brand-power">
+                <span className="rounded-full bg-brand-power/15 px-2 py-0.5 text-[10px] font-bold text-[#c96a00] dark:text-brand-power">
                   {pending.length} pending
                 </span>
               )}
@@ -694,7 +694,7 @@ export function LandlordDashboard() {
               {applications.slice(0, 4).map((a, i) => {
                 const tone =
                   a.status === "pending"
-                    ? "bg-brand-power/15 text-[#a17c00] dark:text-brand-power"
+                    ? "bg-brand-power/15 text-[#c96a00] dark:text-brand-power"
                     : a.status === "accepted"
                       ? "bg-brand-green/10 text-brand-green dark:text-brand-lime"
                       : "bg-red-500/10 text-red-500";
@@ -704,7 +704,7 @@ export function LandlordDashboard() {
                     className="animate-fade-up flex items-center gap-3 rounded-xl border border-border px-3 py-2.5 transition hover:translate-x-1 dark:border-white/[0.06]"
                     style={{ animationDelay: `${i * 90}ms` }}
                   >
-                    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-brand-power/15 text-[#a17c00] dark:text-brand-power">
+                    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-brand-power/15 text-[#c96a00] dark:text-brand-power">
                       <Home className="h-4 w-4" />
                     </span>
                     <span className="min-w-0 flex-1">

@@ -84,8 +84,8 @@ function WorkspaceChip({
         <Icon className="h-4 w-4" />
       </span>
       <span className="flex flex-col leading-tight">
-        <span className="text-[10px] text-white/55">{name}</span>
-        <span className="text-[13px] font-semibold text-white">{kind}</span>
+        <span className="text-[10px] text-muted-foreground">{name}</span>
+        <span className="text-[13px] font-semibold text-foreground">{kind}</span>
       </span>
     </span>
   );
@@ -342,7 +342,7 @@ export function LoginPage() {
   return (
     <div className="flex min-h-screen bg-background text-foreground">
       {/* ---------- Left: brand panel with the 3D globe ---------- */}
-      <aside className="relative hidden w-[52%] shrink-0 flex-col overflow-hidden bg-[#06101f] p-10 text-white lg:flex">
+      <aside className="relative hidden w-[52%] shrink-0 flex-col overflow-hidden bg-[#01302b] p-10 text-white lg:flex">
         <div className="bg-grid-on-dark pointer-events-none absolute inset-0" aria-hidden />
 
         <Link to={homeHref} className="relative z-10 inline-flex w-fit">
@@ -353,7 +353,7 @@ export function LoginPage() {
               className="h-10 w-auto max-w-[220px] object-contain"
             />
           ) : (
-            <BrandLockup tone="light" className="h-10" />
+            <BrandLockup tone="light" className="h-14" />
           )}
         </Link>
 
@@ -362,16 +362,16 @@ export function LoginPage() {
             <GlobeSatellite className="left-[-2%] top-[18%]" depth={130}>
               <WorkspaceChip
                 icon={Building2}
-                color="#22c55e"
+                color="#1fbfa6"
                 name={tenantSlug ? tenantDisplay || tenantSlug : "Hodan Properties"}
                 kind={tenantSlug ? "Your workspace" : "Landlord"}
               />
             </GlobeSatellite>
             <GlobeSatellite className="bottom-[14%] left-[-4%]" depth={160} delay={700}>
-              <WorkspaceChip icon={Zap} color="#f5c400" name="Somali Power Co" kind="Electricity" />
+              <WorkspaceChip icon={Zap} color="#fd8901" name="Somali Power Co" kind="Electricity" />
             </GlobeSatellite>
             <GlobeSatellite className="bottom-[22%] right-[-4%]" depth={110} delay={1400}>
-              <WorkspaceChip icon={Droplets} color="#2b8cff" name="Banadir Water" kind="Water company" />
+              <WorkspaceChip icon={Droplets} color="#14a08b" name="Banadir Water" kind="Water company" />
             </GlobeSatellite>
           </Globe3D>
         </div>

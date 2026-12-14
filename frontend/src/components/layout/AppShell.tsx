@@ -182,7 +182,7 @@ export function AppShell() {
     cn(
       "group relative flex items-center gap-3 rounded-xl px-3 py-2 text-[13px] font-medium text-muted-foreground transition-all duration-200 hover:translate-x-0.5 hover:bg-muted hover:text-foreground dark:hover:bg-white/5",
       isActive &&
-        "bg-brand-green/10 font-semibold text-brand-green hover:translate-x-0 hover:bg-brand-green/10 hover:text-brand-green before:absolute before:-left-3 before:top-1/2 before:h-5 before:w-1 before:-translate-y-1/2 before:rounded-r-full before:bg-brand-green dark:bg-brand-lime/10 dark:text-brand-lime dark:hover:bg-brand-lime/10 dark:hover:text-brand-lime dark:before:bg-brand-lime",
+        "bg-brand-green/10 font-semibold text-brand-green hover:translate-x-0 hover:bg-brand-green/10 hover:text-brand-green before:absolute before:-left-3 before:top-1/2 before:h-5 before:w-1 before:-translate-y-1/2 before:rounded-r-full before:bg-brand-power dark:bg-brand-lime/10 dark:text-brand-lime dark:hover:bg-brand-lime/10 dark:hover:text-brand-lime dark:before:bg-brand-power",
     );
 
   const mainNav = nav.filter(
