@@ -25,6 +25,11 @@ import {
   Zap,
 } from "lucide-react";
 import { BrandLockup, IjaaroMark } from "@/components/brand/BrandMark";
+import {
+  FeaturedListings,
+  WorkspaceShowcase,
+  usePlatformShowcase,
+} from "@/components/landing/PlatformShowcase";
 import { Reveal, TiltCard, useInView } from "@/components/motion/motion";
 import { Globe3D, GlobeSatellite } from "@/components/motion/Globe3D";
 import { ThemeToggle } from "@/components/theme/ThemeToggle";
@@ -1102,6 +1107,7 @@ function SiteFooter({ lang }: { lang: Lang }) {
 
 export function LandingPage() {
   const [lang] = useLang();
+  const showcase = usePlatformShowcase();
 
   return (
     <div className="min-h-screen bg-background text-foreground">
@@ -1109,8 +1115,10 @@ export function LandingPage() {
       <main>
         <Hero lang={lang} />
         <AudienceStrip lang={lang} />
+        <WorkspaceShowcase lang={lang} workspaces={showcase.workspaces} />
         <WhyChoose lang={lang} />
         <HowItWorks lang={lang} />
+        <FeaturedListings lang={lang} listings={showcase.listings} covers={showcase.covers} />
         <Capabilities lang={lang} />
         <Security lang={lang} />
         <CallToAction lang={lang} />
