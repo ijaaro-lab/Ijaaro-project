@@ -4,28 +4,35 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 @theme {
-  --font-display: "Montserrat", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Sora", "Montserrat", ui-sans-serif, system-ui, sans-serif;
   --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
 
   --color-brand-navy: #0b1f3a;
-  --color-brand-green: #1fa85a;
+  --color-brand-green: #16a34a;
+  --color-brand-lime: #22c55e;
   --color-brand-water: #2b8cff;
   --color-brand-power: #f5c400;
-  --color-brand-blue: #1677c8;
+  --color-brand-blue: #1d6fe0;
+  --color-brand-ink: #050b16;
 
-  --color-background: #f5f8fc;
+  --color-background: #f3f6fb;
   --color-foreground: #0b1f3a;
   --color-card: #ffffff;
-  --color-muted: #eef3f8;
+  --color-muted: #eef2f8;
   --color-muted-foreground: #5b6b7c;
-  --color-border: #d0dce8;
-  --color-primary: #0b1f3a;
-  --color-secondary: #1fa85a;
+  --color-border: #e1e8f1;
+  --color-primary: #16a34a;
+  --color-secondary: #16a34a;
   --color-destructive: #dc2626;
   --color-warning: #d97706;
-  --color-info: #1677c8;
+  --color-info: #1d6fe0;
   --color-ring: #2b8cff;
-  --color-sidebar: #0b1f3a;
+  --color-sidebar: #ffffff;
+  --color-sidebar-foreground: #0b1f3a;
+  --color-sidebar-border: #e1e8f1;
+  --color-surface: #ffffff;
+  --color-accent-green: #16a34a;
 }
 
 @layer base {
@@ -49,15 +56,20 @@
 
   html.dark {
     color-scheme: dark;
-    --color-background: #0a1524;
-    --color-foreground: #e8eef6;
-    --color-card: #122033;
-    --color-muted: #1a2b40;
-    --color-muted-foreground: #a8b8cc;
-    --color-border: #2a3f58;
-    --color-primary: #1677c8;
+    --color-background: #050b16;
+    --color-foreground: #eef3fa;
+    --color-card: #0b1526;
+    --color-muted: #111e32;
+    --color-muted-foreground: #8fa3bc;
+    --color-border: #1a2a42;
+    --color-primary: #22c55e;
+    --color-secondary: #22c55e;
     --color-ring: #2b8cff;
-    --color-sidebar: #061018;
+    --color-sidebar: #070f1d;
+    --color-sidebar-foreground: #eef3fa;
+    --color-sidebar-border: #142339;
+    --color-surface: #0b1526;
+    --color-accent-green: #22c55e;
   }
 
   /*
@@ -98,6 +110,10 @@
     color: transparent;
   }
 
+  html {
+    scroll-behavior: smooth;
+  }
+
   html.dark ::selection {
     background: color-mix(in srgb, var(--color-brand-water) 45%, transparent);
   }
@@ -133,6 +149,211 @@
     .animate-marquee-right {
       animation: none;
       transform: translateX(0);
+    }
+  }
+
+  /* ------------------------------------------------------------------ */
+  /* IJAARO 2026 UI — motion system (solid colours only, no gradients). */
+  /* ------------------------------------------------------------------ */
+
+  .font-mono-num {
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* Blueprint grid drawn with an SVG pattern (no CSS gradients). */
+  .bg-grid {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='56'%3E%3Cpath d='M56 0H0v56' fill='none' stroke='%230b1f3a' stroke-opacity='0.06'/%3E%3C/svg%3E");
+  }
+  html.dark .bg-grid {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='56'%3E%3Cpath d='M56 0H0v56' fill='none' stroke='%23ffffff' stroke-opacity='0.045'/%3E%3C/svg%3E");
+  }
+  .bg-grid-on-dark {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='56'%3E%3Cpath d='M56 0H0v56' fill='none' stroke='%23ffffff' stroke-opacity='0.07'/%3E%3C/svg%3E");
+  }
+
+  @keyframes ij-float {
+    0%, 100% { transform: translate3d(0, 0, 0); }
+    50% { transform: translate3d(0, -14px, 0); }
+  }
+  @keyframes ij-float-x {
+    0%, 100% { transform: translate3d(0, 0, 0) rotate(0deg); }
+    50% { transform: translate3d(8px, -10px, 0) rotate(1.5deg); }
+  }
+  @keyframes ij-spin-y {
+    from { transform: rotateY(0deg); }
+    to { transform: rotateY(360deg); }
+  }
+  @keyframes ij-spin-z {
+    from { transform: rotateZ(0deg); }
+    to { transform: rotateZ(360deg); }
+  }
+  @keyframes ij-spin-z-rev {
+    from { transform: rotateZ(360deg); }
+    to { transform: rotateZ(0deg); }
+  }
+  @keyframes ij-pulse-ring {
+    0% { transform: scale(0.85); opacity: 0.7; }
+    100% { transform: scale(1.6); opacity: 0; }
+  }
+  @keyframes ij-fade-up {
+    from { opacity: 0; transform: translate3d(0, 28px, 0); }
+    to { opacity: 1; transform: translate3d(0, 0, 0); }
+  }
+  @keyframes ij-pop {
+    0% { opacity: 0; transform: scale(0.85) translate3d(0, 12px, 0); }
+    70% { opacity: 1; transform: scale(1.03) translate3d(0, 0, 0); }
+    100% { opacity: 1; transform: scale(1) translate3d(0, 0, 0); }
+  }
+  @keyframes ij-bar-grow {
+    from { transform: scaleY(0); }
+    to { transform: scaleY(1); }
+  }
+  @keyframes ij-draw {
+    to { stroke-dashoffset: 0; }
+  }
+  @keyframes ij-blink {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.25; }
+  }
+  @keyframes ij-shine-line {
+    from { transform: translateX(-100%); }
+    to { transform: translateX(400%); }
+  }
+  @keyframes ij-wiggle {
+    0%, 100% { transform: rotate(0deg); }
+    25% { transform: rotate(-8deg); }
+    75% { transform: rotate(8deg); }
+  }
+
+  .animate-float { animation: ij-float 6s ease-in-out infinite; }
+  .animate-float-slow { animation: ij-float 9s ease-in-out infinite; }
+  .animate-float-x { animation: ij-float-x 7s ease-in-out infinite; }
+  .animate-spin-slow { animation: ij-spin-z 18s linear infinite; }
+  .animate-pulse-ring { animation: ij-pulse-ring 2.4s ease-out infinite; }
+  .animate-blink { animation: ij-blink 1.6s ease-in-out infinite; }
+  .animate-pop { animation: ij-pop 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+  .animate-fade-up { animation: ij-fade-up 0.8s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+  .animate-wiggle:hover { animation: ij-wiggle 0.5s ease-in-out; }
+
+  /* Scroll reveal: `Reveal` toggles data-shown when the element enters view. */
+  [data-reveal] {
+    opacity: 0;
+    transform: translate3d(0, 32px, 0);
+    transition:
+      opacity 0.8s cubic-bezier(0.2, 0.8, 0.2, 1),
+      transform 0.8s cubic-bezier(0.2, 0.8, 0.2, 1);
+    transition-delay: var(--reveal-delay, 0ms);
+  }
+  [data-reveal="zoom"] {
+    transform: scale(0.92);
+  }
+  [data-reveal="left"] {
+    transform: translate3d(-40px, 0, 0);
+  }
+  [data-reveal="right"] {
+    transform: translate3d(40px, 0, 0);
+  }
+  [data-reveal][data-shown="true"] {
+    opacity: 1;
+    transform: none;
+  }
+
+  /* Bars inside revealed blocks grow from the baseline. */
+  .grow-bar {
+    transform-origin: bottom;
+    transform: scaleY(0);
+    transition: transform 1s cubic-bezier(0.2, 0.8, 0.2, 1);
+    transition-delay: var(--bar-delay, 0ms);
+  }
+  [data-shown="true"] .grow-bar,
+  .grow-bar[data-shown="true"] {
+    transform: scaleY(1);
+  }
+  .draw-line {
+    stroke-dasharray: var(--len, 600);
+    stroke-dashoffset: var(--len, 600);
+    transition: stroke-dashoffset 1.8s cubic-bezier(0.2, 0.8, 0.2, 1) 0.2s;
+  }
+  [data-shown="true"] .draw-line {
+    stroke-dashoffset: 0;
+  }
+
+  /* 3D tilt card — transform set inline from pointer position. */
+  .tilt-card {
+    transform-style: preserve-3d;
+    transition:
+      transform 0.25s ease-out,
+      border-color 0.25s ease,
+      box-shadow 0.25s ease;
+    will-change: transform;
+  }
+  .tilt-card > * {
+    transform: translateZ(0);
+  }
+  .tilt-pop {
+    transform: translateZ(28px);
+  }
+
+  /* Globe (true CSS 3D: rotating meridians + orbit planes, solid colours). */
+  .globe-scene {
+    perspective: 1400px;
+    perspective-origin: 50% 45%;
+  }
+  .globe-stage {
+    transform-style: preserve-3d;
+    transition: transform 0.6s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+  .globe-mesh {
+    position: absolute;
+    inset: 0;
+    transform-style: preserve-3d;
+    animation: ij-spin-y 22s linear infinite;
+  }
+  .globe-mesh > span {
+    position: absolute;
+    inset: 0;
+    border-radius: 9999px;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+  }
+  .globe-orbit {
+    position: absolute;
+    border-radius: 9999px;
+    transform-style: preserve-3d;
+  }
+  .globe-orbit-spin {
+    position: absolute;
+    inset: 0;
+    transform-style: preserve-3d;
+    animation: ij-spin-z 14s linear infinite;
+  }
+  .globe-orbit-spin.reverse {
+    animation-name: ij-spin-z-rev;
+    animation-duration: 20s;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .animate-float,
+    .animate-float-slow,
+    .animate-float-x,
+    .animate-spin-slow,
+    .animate-pulse-ring,
+    .animate-blink,
+    .animate-pop,
+    .animate-fade-up,
+    .globe-mesh,
+    .globe-orbit-spin {
+      animation: none !important;
+    }
+    [data-reveal],
+    .grow-bar {
+      opacity: 1;
+      transform: none;
+      transition: none;
+    }
+    .draw-line {
+      stroke-dashoffset: 0;
+      transition: none;
     }
   }
 }

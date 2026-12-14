@@ -1,10 +1,25 @@
-import { useEffect, useState, type FormEvent } from "react";
-import { Eye, EyeOff, Loader2, LogIn } from "lucide-react";
+import { useEffect, useState, type FormEvent, type ReactNode } from "react";
+import {
+  ArrowRight,
+  Building2,
+  Droplets,
+  Eye,
+  EyeOff,
+  Globe,
+  Loader2,
+  Lock,
+  Mail,
+  ShieldCheck,
+  Zap,
+} from "lucide-react";
 import { Link, Navigate, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { useAuth } from "@/auth/AuthProvider";
+import { BrandLockup } from "@/components/brand/BrandMark";
+import { Globe3D, GlobeSatellite } from "@/components/motion/Globe3D";
 import { ThemeToggle } from "@/components/theme/ThemeToggle";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { LangToggle, tr, useLang } from "@/lib/i18n";
 import { brandingString } from "@/lib/landingTemplates";
 import { isSupabaseConfigured, supabase } from "@/lib/supabase";
 import {
@@ -16,10 +31,76 @@ import {
 } from "@/lib/roles";
 import {
   readTenantSlugFromHost,
+  slugifyTenantName,
+  tenantBaseDomain,
   tenantSearchSuffix,
+  tenantSubdomainLabel,
   tenantWorkspaceUrl,
+  usesTenantSearchParam,
 } from "@/lib/tenant";
+import { cn } from "@/lib/utils";
 import type { AppRole, Tenant, TenantMembership, TenantType } from "@/types/database";
+
+const SLIDES = [
+  {
+    en: ["One login.", "Every workspace you belong to."],
+    so: ["Hal gelitaan.", "Workspace kasta oo aad ka tirsan tahay."],
+    bodyEn:
+      "Membership — not the URL — decides what you can see. Switch between landlord and utility workspaces in one tap.",
+    bodySo:
+      "Xubinnimada — ma aha URL-ka — ayaa go'aamisa waxaad aragto. U kala gudub workspace-yada hal taabasho.",
+  },
+  {
+    en: ["Rent, water & power.", "Reviewed in one place."],
+    so: ["Kiro, biyo & koronto.", "Hal meel lagu hubiyo."],
+    bodyEn: "Approve rent, capture meter readings and review payments without switching tools.",
+    bodySo: "Ansixi kirada, qor akhrinta mitirka oo hubi lacag-bixinta adigoon qalab kale isticmaalin.",
+  },
+  {
+    en: ["Your data stays yours.", "Isolated by design."],
+    so: ["Xogtaadu adigaa iska leh.", "Go'doon laga bilaabo naqshadda."],
+    bodyEn: "Row-level security and role checks keep every company's records separate.",
+    bodySo: "Row-level security iyo hubinta doorka ayaa kala ilaaliya xogta shirkad kasta.",
+  },
+];
+
+function WorkspaceChip({
+  icon: Icon,
+  color,
+  name,
+  kind,
+}: {
+  icon: typeof Building2;
+  color: string;
+  name: string;
+  kind: string;
+}) {
+  return (
+    <span className="flex items-center gap-2.5 text-left">
+      <span
+        className="flex h-8 w-8 items-center justify-center rounded-lg"
+        style={{ background: `${color}22`, color }}
+      >
+        <Icon className="h-4 w-4" />
+      </span>
+      <span className="flex flex-col leading-tight">
+        <span className="text-[10px] text-white/55">{name}</span>
+        <span className="text-[13px] font-semibold text-white">{kind}</span>
+      </span>
+    </span>
+  );
+}
+
+function FieldLabel({ htmlFor, children, aside }: { htmlFor: string; children: ReactNode; aside?: ReactNode }) {
+  return (
+    <div className="mb-1.5 flex items-center justify-between">
+      <label htmlFor={htmlFor} className="text-[12px] font-semibold text-foreground">
+        {children}
+      </label>
+      {aside}
+    </div>
+  );
+}
 
 type WorkspacePreview = {
   name: string;
@@ -45,7 +126,11 @@ export function LoginPage() {
   const tenantSlug =
     params.get("tenant")?.trim().toLowerCase() || readTenantSlugFromHost() || null;
   const isPlatformLogin = !tenantSlug;
-  const [email, setEmail] = useState("");
+  const [lang] = useLang();
+  const [audience, setAudience] = useState<"staff" | "renter">("staff");
+  const [workspaceInput, setWorkspaceInput] = useState("");
+  const [slide, setSlide] = useState(0);
+  const [email, setEmail] = useState(() => params.get("email")?.trim() ?? "");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -168,8 +253,36 @@ export function LoginPage() {
     return null;
   };
 
+  useEffect(() => {
+    const id = window.setInterval(() => setSlide((s) => (s + 1) % SLIDES.length), 5200);
+    return () => window.clearInterval(id);
+  }, []);
+
+  /** Typed workspace on the platform login → open that workspace's own sign-in page. */
+  const workspaceKey = (() => {
+    const base = tenantBaseDomain();
+    let raw = workspaceInput.trim().toLowerCase();
+    if (base && raw.endsWith(`.${base}`)) raw = raw.slice(0, -(base.length + 1));
+    if (raw.endsWith(".localhost")) raw = raw.slice(0, -".localhost".length);
+    return raw ? slugifyTenantName(raw) : "";
+  })();
+
+  const goToWorkspaceLogin = (key: string) => {
+    const emailPart = email.trim() ? `&email=${encodeURIComponent(email.trim())}` : "";
+    if (usesTenantSearchParam()) {
+      navigate(`/login?tenant=${encodeURIComponent(key)}${emailPart}`);
+      return;
+    }
+    const root = tenantWorkspaceUrl(key).replace(/\/$/, "");
+    window.location.assign(`${root}/login${emailPart ? `?${emailPart.slice(1)}` : ""}`);
+  };
+
   const onSubmit = async (e: FormEvent) => {
     e.preventDefault();
+    if (isPlatformLogin && workspaceKey) {
+      goToWorkspaceLogin(workspaceKey);
+      return;
+    }
     setSubmitting(true);
     setError(null);
     const result = await signIn(email.trim(), password);
@@ -214,212 +327,364 @@ export function LoginPage() {
     return <Navigate to={destinationAfterAuth()} replace />;
   }
 
+
   const branding = workspace?.branding ?? {};
   const tenantDisplay =
     brandingString(branding, "display_name") || workspace?.name || tenantSlug;
   const tenantLogo = brandingString(branding, "logo_url");
-  const accent = brandingString(branding, "accent_color") || "#f5c400";
-  const ctaColor = tenantSlug ? accent : "#f5c400";
-  const ctaText = tenantSlug ? "#ffffff" : "#0b1f3a";
+  const accent = brandingString(branding, "accent_color");
+  /** Tenant portals keep their brand accent; the platform uses IJAARO green. */
+  const ctaStyle = tenantSlug && accent ? { backgroundColor: accent, color: "#ffffff" } : undefined;
   const homeHref = tenantSlug ? tenantWorkspaceUrl(tenantSlug) : "/";
+  const current = SLIDES[slide];
+  const typedWorkspace = isPlatformLogin && Boolean(workspaceKey);
 
   return (
-    <div className="relative flex min-h-screen items-center justify-center overflow-hidden bg-[#e8eef5] px-4 py-8 dark:bg-[#0a1524]">
-      <div
-        className="pointer-events-none absolute inset-0"
-        style={{
-          backgroundImage: tenantSlug
-            ? `radial-gradient(ellipse 70% 45% at 50% -10%, ${accent}28, transparent 55%), linear-gradient(180deg, #f4f7fb 0%, #e8eef5 100%)`
-            : "radial-gradient(ellipse 70% 45% at 50% -10%, rgba(245,196,0,0.22), transparent 55%), radial-gradient(ellipse 50% 40% at 100% 100%, rgba(43,140,255,0.12), transparent 50%), linear-gradient(180deg, #f4f7fb 0%, #e8eef5 100%)",
-        }}
-        aria-hidden
-      />
-      <div
-        className="pointer-events-none absolute inset-0 opacity-[0.35] dark:opacity-[0.12]"
-        style={{
-          backgroundImage:
-            "url(\"data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%230b1f3a' fill-opacity='0.04'%3E%3Cpath d='M36 34v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4zM6 34v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6 4V0H4v4H0v2h4v4h2V6h4V4H6z'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E\")",
-        }}
-        aria-hidden
-      />
+    <div className="flex min-h-screen bg-background text-foreground">
+      {/* ---------- Left: brand panel with the 3D globe ---------- */}
+      <aside className="relative hidden w-[52%] shrink-0 flex-col overflow-hidden bg-[#06101f] p-10 text-white lg:flex">
+        <div className="bg-grid-on-dark pointer-events-none absolute inset-0" aria-hidden />
 
-      <div className="absolute right-4 top-4 z-10">
-        <ThemeToggle />
-      </div>
+        <Link to={homeHref} className="relative z-10 inline-flex w-fit">
+          {tenantLogo ? (
+            <img
+              src={tenantLogo}
+              alt={tenantDisplay || "Workspace"}
+              className="h-10 w-auto max-w-[220px] object-contain"
+            />
+          ) : (
+            <BrandLockup tone="light" className="h-10" />
+          )}
+        </Link>
 
-      <div className="relative w-full max-w-[380px] overflow-hidden rounded-2xl border border-[#d5e0ec]/90 bg-white/95 shadow-[0_20px_50px_-24px_rgba(11,31,58,0.4)] backdrop-blur-sm dark:border-border dark:bg-card/95 dark:shadow-[0_20px_50px_-24px_rgba(0,0,0,0.7)]">
-        <div
-          className="h-[3px] w-full"
-          style={{ backgroundColor: ctaColor }}
-          aria-hidden
-        />
+        <div className="relative z-0 flex flex-1 items-center justify-center py-4">
+          <Globe3D className="w-[min(40vw,560px)]">
+            <GlobeSatellite className="left-[-2%] top-[18%]" depth={130}>
+              <WorkspaceChip
+                icon={Building2}
+                color="#22c55e"
+                name={tenantSlug ? tenantDisplay || tenantSlug : "Hodan Properties"}
+                kind={tenantSlug ? "Your workspace" : "Landlord"}
+              />
+            </GlobeSatellite>
+            <GlobeSatellite className="bottom-[14%] left-[-4%]" depth={160} delay={700}>
+              <WorkspaceChip icon={Zap} color="#f5c400" name="Somali Power Co" kind="Electricity" />
+            </GlobeSatellite>
+            <GlobeSatellite className="bottom-[22%] right-[-4%]" depth={110} delay={1400}>
+              <WorkspaceChip icon={Droplets} color="#2b8cff" name="Banadir Water" kind="Water company" />
+            </GlobeSatellite>
+          </Globe3D>
+        </div>
 
-        <div className="px-6 pb-5 pt-5 sm:px-7 sm:pb-6 sm:pt-6">
-          <div className="mb-5 text-center">
-            <Link to={homeHref} className="inline-flex justify-center">
-              {tenantLogo ? (
-                <img
-                  src={tenantLogo}
-                  alt={tenantDisplay || "Workspace"}
-                  className="mx-auto h-9 w-auto max-w-[200px] object-contain"
-                />
-              ) : (
-                <>
-                  <img
-                    src="/brand/ijaaro-logo.png"
-                    alt="IJAARO"
-                    className="mx-auto h-9 w-auto object-contain dark:hidden"
-                  />
-                  <img
-                    src="/brand/ijaaro-logo-on-dark.png"
-                    alt="IJAARO"
-                    className="mx-auto hidden h-9 w-auto object-contain dark:block"
-                  />
-                </>
-              )}
-            </Link>
-
-            <h1 className="mt-4 font-display text-[1.375rem] font-bold tracking-tight text-brand-navy dark:text-foreground">
-              Sign in
-            </h1>
-            <p className="mt-1 text-[13px] text-muted-foreground">
-              {tenantSlug
-                ? `${tenantDisplay} workspace`
-                : "Platform admin sign in"}
+        <div className="relative z-10 max-w-md">
+          <div key={slide} className="animate-fade-up">
+            <h2 className="font-display text-[2rem] font-extrabold leading-[1.1] tracking-tight">
+              {tr(lang, current.en[0], current.so[0])}
+              <br />
+              {tr(lang, current.en[1], current.so[1])}
+            </h2>
+            <p className="mt-3 text-[14px] leading-relaxed text-white/65">
+              {tr(lang, current.bodyEn, current.bodySo)}
             </p>
           </div>
-
-          {!isSupabaseConfigured && (
-            <div className="mb-3 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800 dark:border-amber-900 dark:bg-amber-950/40 dark:text-amber-100">
-              Configure Supabase environment variables before signing in.
-            </div>
-          )}
-
-          {notice && (
-            <p
-              role="status"
-              className="mb-3 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs text-emerald-800 dark:border-emerald-900 dark:bg-emerald-950/40 dark:text-emerald-100"
-            >
-              {notice}
-            </p>
-          )}
-
-          <form className="space-y-3" onSubmit={(e) => void onSubmit(e)}>
-            <div>
-              <label
-                htmlFor="login-email"
-                className="mb-1 block text-[13px] font-semibold text-brand-navy dark:text-foreground"
-              >
-                {isPlatformLogin ? "Admin email" : "Email"}
-              </label>
-              <Input
-                id="login-email"
-                type="email"
-                autoComplete="email"
-                required
-                placeholder={isPlatformLogin ? "admin@example.com" : "you@example.com"}
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                disabled={submitting}
-                className="h-10 border-[#d0dce8] bg-white shadow-none focus-visible:ring-brand-blue dark:bg-muted"
+          <div className="mt-6 flex gap-1.5" role="tablist" aria-label="Highlights">
+            {SLIDES.map((_, i) => (
+              <button
+                key={i}
+                type="button"
+                role="tab"
+                aria-selected={slide === i}
+                aria-label={`Highlight ${i + 1}`}
+                onClick={() => setSlide(i)}
+                className={cn(
+                  "h-1.5 rounded-full transition-all duration-500",
+                  slide === i ? "w-8 bg-brand-lime" : "w-2.5 bg-white/25 hover:bg-white/40",
+                )}
               />
-            </div>
+            ))}
+          </div>
+        </div>
+      </aside>
 
-            <div>
-              <label
-                htmlFor="login-password"
-                className="mb-1 block text-[13px] font-semibold text-brand-navy dark:text-foreground"
+      {/* ---------- Right: sign-in form ---------- */}
+      <main className="relative flex min-h-screen flex-1 flex-col px-5 py-6 sm:px-10">
+        <div className="bg-grid pointer-events-none absolute inset-0 lg:hidden" aria-hidden />
+        <div className="relative flex items-center justify-between gap-3">
+          <Link to={homeHref} className="lg:invisible">
+            {tenantLogo ? (
+              <img
+                src={tenantLogo}
+                alt={tenantDisplay || "Workspace"}
+                className="h-9 w-auto max-w-[180px] object-contain"
+              />
+            ) : (
+              <BrandLockup className="h-9" />
+            )}
+          </Link>
+          <div className="flex items-center gap-2">
+            <LangToggle />
+            <ThemeToggle />
+          </div>
+        </div>
+
+        <div className="relative flex flex-1 items-center justify-center py-8">
+          <div className="animate-fade-up w-full max-w-[420px]">
+            <h1 className="font-display text-[2rem] font-extrabold tracking-tight text-foreground">
+              {tr(lang, "Welcome back", "Ku soo dhowow")}{" "}
+              <span className="inline-block origin-[70%_70%] animate-[ij-wiggle_1.2s_ease-in-out_2]">
+                👋
+              </span>
+            </h1>
+            <p className="mt-1.5 text-[14px] text-muted-foreground">
+              {tenantSlug
+                ? tr(
+                    lang,
+                    `Sign in to the ${tenantDisplay} workspace.`,
+                    `Gal workspace-ka ${tenantDisplay}.`,
+                  )
+                : tr(
+                    lang,
+                    "Sign in to your IJAARO workspace to manage rent, readings and bills.",
+                    "Gal workspace-kaaga IJAARO si aad u maamusho kirada, akhrinta iyo biilasha.",
+                  )}
+            </p>
+
+            {tenantSlug ? (
+              <div
+                className="mt-6 grid grid-cols-2 rounded-xl border border-border bg-muted p-1 text-[13px] font-semibold dark:border-white/10 dark:bg-white/[0.04]"
+                role="tablist"
+                aria-label="Account type"
               >
-                Password
-              </label>
-              <div className="relative">
-                <Input
-                  id="login-password"
-                  type={showPassword ? "text" : "password"}
-                  autoComplete="current-password"
-                  required
-                  placeholder="Enter your password"
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  disabled={submitting}
-                  className="h-10 border-[#d0dce8] bg-white pr-10 shadow-none focus-visible:ring-brand-blue dark:bg-muted"
-                />
-                <button
-                  type="button"
-                  className="absolute inset-y-0 right-0 flex w-10 items-center justify-center text-muted-foreground transition-colors hover:text-foreground"
-                  onClick={() => setShowPassword((v) => !v)}
-                  aria-label={showPassword ? "Hide password" : "Show password"}
-                >
-                  {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-                </button>
+                {(
+                  [
+                    ["staff", tr(lang, "Staff / Owner", "Shaqaale / Mulkiile")],
+                    ["renter", tr(lang, "Renter / Customer", "Kireyste / Macmiil")],
+                  ] as const
+                ).map(([key, label]) => (
+                  <button
+                    key={key}
+                    type="button"
+                    role="tab"
+                    aria-selected={audience === key}
+                    onClick={() => setAudience(key)}
+                    className={cn(
+                      "rounded-lg py-2 transition-all duration-300",
+                      audience === key
+                        ? "bg-card text-foreground shadow-sm dark:bg-white/10"
+                        : "text-muted-foreground hover:text-foreground",
+                    )}
+                  >
+                    {label}
+                  </button>
+                ))}
               </div>
-            </div>
+            ) : (
+              <div className="mt-6 inline-flex items-center gap-2 rounded-full border border-brand-green/30 bg-brand-green/10 px-3 py-1 text-[12px] font-semibold text-brand-green dark:border-brand-lime/30 dark:text-brand-lime">
+                <ShieldCheck className="h-3.5 w-3.5" />
+                {tr(lang, "Platform admin sign in", "Gelitaanka maamulaha madasha")}
+              </div>
+            )}
 
-            {error && (
+            {!isSupabaseConfigured && (
+              <div className="mt-4 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800 dark:border-amber-900 dark:bg-amber-950/40 dark:text-amber-100">
+                Configure Supabase environment variables before signing in.
+              </div>
+            )}
+
+            {notice && (
               <p
-                role="alert"
-                className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-[13px] text-red-700 dark:border-red-900 dark:bg-red-950/40 dark:text-red-200"
+                role="status"
+                className="mt-4 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs text-emerald-800 dark:border-emerald-900 dark:bg-emerald-950/40 dark:text-emerald-100"
               >
-                {error}
+                {notice}
               </p>
             )}
 
-            <Button
-              className="mt-1 h-10 w-full gap-2 rounded-lg text-sm font-bold shadow-[0_8px_20px_-10px_rgba(245,196,0,0.7)] transition hover:brightness-[0.97] active:scale-[0.99]"
-              type="submit"
-              disabled={submitting || loading}
-              style={{ backgroundColor: ctaColor, color: ctaText }}
-            >
-              {submitting ? (
+            <form className="mt-5 space-y-4" onSubmit={(e) => void onSubmit(e)}>
+              <div>
+                <FieldLabel htmlFor="login-workspace">
+                  {tr(lang, "Workspace", "Workspace")}
+                  {isPlatformLogin ? (
+                    <span className="ml-1 font-normal text-muted-foreground">
+                      {tr(lang, "(optional)", "(ikhtiyaari)")}
+                    </span>
+                  ) : null}
+                </FieldLabel>
+                <div className="flex h-11 items-center gap-2 rounded-xl border border-border bg-card px-3 transition focus-within:border-brand-water focus-within:ring-2 focus-within:ring-brand-water/20 dark:border-white/10 dark:bg-white/[0.03]">
+                  <Globe className="h-4 w-4 shrink-0 text-muted-foreground" />
+                  {tenantSlug ? (
+                    <input
+                      id="login-workspace"
+                      readOnly
+                      value={tenantSubdomainLabel(tenantSlug)}
+                      className="font-mono-num min-w-0 flex-1 bg-transparent text-[13px] text-foreground outline-none"
+                    />
+                  ) : (
+                    <>
+                      <input
+                        id="login-workspace"
+                        type="text"
+                        autoComplete="off"
+                        spellCheck={false}
+                        placeholder="your-company"
+                        value={workspaceInput}
+                        onChange={(e) => setWorkspaceInput(e.target.value)}
+                        disabled={submitting}
+                        className="font-mono-num min-w-0 flex-1 bg-transparent text-[13px] text-foreground outline-none placeholder:text-muted-foreground"
+                      />
+                      {tenantBaseDomain() ? (
+                        <span className="font-mono-num shrink-0 rounded-md bg-muted px-2 py-0.5 text-[11px] text-muted-foreground dark:bg-white/5">
+                          .{tenantBaseDomain()}
+                        </span>
+                      ) : null}
+                    </>
+                  )}
+                </div>
+                {typedWorkspace ? (
+                  <p className="mt-1.5 text-[11px] text-muted-foreground">
+                    {tr(
+                      lang,
+                      "We'll open that workspace's own sign-in page.",
+                      "Waxaan furi doonnaa bogga gelitaanka workspace-kaas.",
+                    )}
+                  </p>
+                ) : null}
+              </div>
+
+              <div>
+                <FieldLabel htmlFor="login-email">
+                  {isPlatformLogin
+                    ? tr(lang, "Admin email", "Iimaylka maamulaha")
+                    : tr(lang, "Email address", "Cinwaanka iimaylka")}
+                </FieldLabel>
+                <div className="relative">
+                  <Mail className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+                  <Input
+                    id="login-email"
+                    type="email"
+                    autoComplete="email"
+                    required={!typedWorkspace}
+                    placeholder={
+                      isPlatformLogin
+                        ? "admin@example.com"
+                        : audience === "renter"
+                          ? "you@example.com"
+                          : "name@company.so"
+                    }
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    disabled={submitting}
+                    className="h-11 rounded-xl pl-9 shadow-none focus-visible:ring-brand-water/40 dark:border-white/10 dark:bg-white/[0.03]"
+                  />
+                </div>
+              </div>
+
+              {!typedWorkspace && (
+                <div>
+                  <FieldLabel htmlFor="login-password">{tr(lang, "Password", "Furaha sirta")}</FieldLabel>
+                  <div className="relative">
+                    <Lock className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+                    <Input
+                      id="login-password"
+                      type={showPassword ? "text" : "password"}
+                      autoComplete="current-password"
+                      required
+                      placeholder={tr(lang, "Enter your password", "Geli furahaaga sirta")}
+                      value={password}
+                      onChange={(e) => setPassword(e.target.value)}
+                      disabled={submitting}
+                      className="h-11 rounded-xl pl-9 pr-10 shadow-none focus-visible:ring-brand-water/40 dark:border-white/10 dark:bg-white/[0.03]"
+                    />
+                    <button
+                      type="button"
+                      className="absolute inset-y-0 right-0 flex w-10 items-center justify-center text-muted-foreground transition-colors hover:text-foreground"
+                      onClick={() => setShowPassword((v) => !v)}
+                      aria-label={showPassword ? "Hide password" : "Show password"}
+                    >
+                      {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                    </button>
+                  </div>
+                </div>
+              )}
+
+              {error && (
+                <p
+                  role="alert"
+                  className="animate-pop rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-[13px] text-red-700 dark:border-red-900 dark:bg-red-950/40 dark:text-red-200"
+                >
+                  {error}
+                </p>
+              )}
+
+              <Button
+                className="group h-11 w-full rounded-xl text-sm font-bold"
+                type="submit"
+                disabled={submitting || loading}
+                style={ctaStyle}
+              >
+                {submitting ? (
+                  <>
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                    {tr(lang, "Signing in…", "Waa la galayaa…")}
+                  </>
+                ) : typedWorkspace ? (
+                  <>
+                    {tr(lang, "Continue to workspace", "U gudub workspace-ka")}
+                    <ArrowRight className="h-4 w-4 transition group-hover:translate-x-1" />
+                  </>
+                ) : (
+                  <>
+                    {tr(lang, "Sign in", "Gal")}
+                    <ArrowRight className="h-4 w-4 transition group-hover:translate-x-1" />
+                  </>
+                )}
+              </Button>
+            </form>
+
+            <div className="mt-6 text-center text-[13px] text-muted-foreground">
+              {isPlatformLogin ? (
                 <>
-                  <Loader2 className="h-4 w-4 animate-spin" />
-                  Signing in…
+                  {tr(lang, "New to IJAARO?", "Ku cusub IJAARO?")}{" "}
+                  <Link
+                    to="/create-workspace"
+                    className="font-semibold text-brand-green underline-offset-2 hover:underline dark:text-brand-lime"
+                  >
+                    {tr(lang, "Create a workspace →", "Samee workspace →")}
+                  </Link>
                 </>
               ) : (
                 <>
-                  Sign In
-                  <LogIn className="h-4 w-4" />
+                  <p className="text-[12px]">
+                    {tr(
+                      lang,
+                      "Only active memberships can open this workspace.",
+                      "Xubnaha firfircoon oo keliya ayaa furi kara workspace-kan.",
+                    )}
+                  </p>
+                  <p className="mt-2">
+                    {tr(lang, "Platform operators:", "Maamulayaasha madasha:")}{" "}
+                    <Link
+                      to="/login"
+                      className="font-semibold text-brand-green underline-offset-2 hover:underline dark:text-brand-lime"
+                    >
+                      {tr(lang, "Admin sign in", "Gelitaanka maamulaha")}
+                    </Link>
+                  </p>
                 </>
               )}
-            </Button>
-          </form>
-
-          <div className="mt-5 border-t border-[#e8eef4] pt-4 text-center dark:border-border">
-            {isPlatformLogin ? (
-              <>
-                <p className="text-[12px] leading-relaxed text-muted-foreground">
-                  Members sign in from their own workspace page.
-                </p>
-                <p className="mt-2.5 text-[13px] text-brand-navy dark:text-foreground">
-                  New organization?{" "}
-                  <Link
-                    to="/create-workspace"
-                    className="font-semibold text-[#c9a000] underline-offset-2 hover:underline dark:text-brand-power"
-                  >
-                    Create a workspace
-                  </Link>
-                </p>
-              </>
-            ) : (
-              <>
-                <p className="text-[12px] leading-relaxed text-muted-foreground">
-                  Only active memberships can open this workspace.
-                </p>
-                <p className="mt-2.5 text-[13px] text-muted-foreground">
-                  Platform operators:{" "}
-                  <Link
-                    to="/login"
-                    className="font-semibold text-[#c9a000] underline-offset-2 hover:underline dark:text-brand-power"
-                  >
-                    Admin sign in
-                  </Link>
-                </p>
-              </>
-            )}
-            <p className="mt-3.5 text-[11px] text-muted-foreground/80">Privacy · Terms</p>
+            </div>
           </div>
         </div>
-      </div>
+
+        <p className="relative flex items-center justify-center gap-1.5 text-[11px] text-muted-foreground">
+          <ShieldCheck className="h-3.5 w-3.5 text-brand-green dark:text-brand-lime" />
+          {tr(
+            lang,
+            "Protected by role-based access and row-level security",
+            "Waxaa ilaaliya oggolaanshaha doorka iyo row-level security",
+          )}
+        </p>
+      </main>
     </div>
   );
 }

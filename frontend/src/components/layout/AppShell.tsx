@@ -2,14 +2,18 @@ import { useEffect, useId, useState } from "react";
 import { NavLink, Outlet, useLocation, Link, useNavigate } from "react-router-dom";
 import {
   Bell,
+  ChevronsUpDown,
   LogOut,
   Menu,
+  Plus,
   RefreshCw,
   Settings,
   UserRound,
   X,
 } from "lucide-react";
 import { useAuth } from "@/auth/AuthProvider";
+import { BrandLockup } from "@/components/brand/BrandMark";
+import { Button } from "@/components/ui/button";
 import { ThemeToggle } from "@/components/theme/ThemeToggle";
 import { UserAvatar } from "@/components/ui/user-avatar";
 import {
@@ -143,6 +147,25 @@ export function AppShell() {
     brandingString(branding, "display_name") || activeMembership?.tenant.name || "";
 
   const tenantSearch = tenantSearchSuffix(activeMembership?.tenant.slug);
+  const tenantType = activeMembership?.tenant.tenant_type;
+  const workspaceKindLabel =
+    tenantType === "landlord"
+      ? "Landlord workspace"
+      : tenantType === "water_company"
+        ? "Water company"
+        : tenantType === "electricity_company"
+          ? "Electricity company"
+          : roleLabel;
+  const canAddProperty =
+    !isSuperAdmin &&
+    tenantType === "landlord" &&
+    (activeMembership?.role === "landlord_admin" || activeMembership?.role === "landlord_staff");
+  const todayLabel = new Date().toLocaleDateString("en-GB", {
+    weekday: "long",
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+  });
 
   const [refreshing, setRefreshing] = useState(false);
 
@@ -157,9 +180,9 @@ export function AppShell() {
 
   const navClass = (isActive: boolean) =>
     cn(
-      "group flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium text-white/70 transition-all duration-150 hover:bg-white/10 hover:text-white",
+      "group relative flex items-center gap-3 rounded-xl px-3 py-2 text-[13px] font-medium text-muted-foreground transition-all duration-200 hover:translate-x-0.5 hover:bg-muted hover:text-foreground dark:hover:bg-white/5",
       isActive &&
-        "bg-gradient-to-r from-brand-water/25 to-white/10 text-white shadow-[inset_0_0_0_1px_rgba(43,140,255,0.25)]",
+        "bg-brand-green/10 font-semibold text-brand-green hover:translate-x-0 hover:bg-brand-green/10 hover:text-brand-green before:absolute before:-left-3 before:top-1/2 before:h-5 before:w-1 before:-translate-y-1/2 before:rounded-r-full before:bg-brand-green dark:bg-brand-lime/10 dark:text-brand-lime dark:hover:bg-brand-lime/10 dark:hover:text-brand-lime dark:before:bg-brand-lime",
     );
 
   const mainNav = nav.filter(
@@ -179,7 +202,7 @@ export function AppShell() {
 
   const sidebarBody = (
     <>
-      <div className="relative shrink-0 border-b border-white/10 px-4 py-3.5">
+      <div className="relative shrink-0 px-4 pb-3 pt-4">
         {tenantLogo && !isSuperAdmin ? (
           <img
             src={tenantLogo}
@@ -187,30 +210,39 @@ export function AppShell() {
             className="h-9 w-auto max-w-full object-contain object-left"
           />
         ) : (
-          <img
-            src="/brand/ijaaro-logo-on-dark.png"
-            alt="IJAARO"
-            className="h-9 w-auto max-w-full object-contain object-left"
-            onError={(e) => {
-              (e.target as HTMLImageElement).src = "/brand/ijaaro-logo-white.png";
-            }}
-          />
+          <BrandLockup className="h-9" />
         )}
-        <p className="mt-1.5 px-1 text-[11px] leading-snug text-white/55">
-          {isSuperAdmin
-            ? "Super Admin console"
-            : tenantDisplay || "Smart Utility Platform"}
-        </p>
+        <div className="mt-4 flex items-center gap-2.5 rounded-xl border border-sidebar-border bg-background px-2.5 py-2 dark:bg-white/[0.03]">
+          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-brand-green text-[11px] font-bold text-white dark:bg-brand-lime dark:text-[#04120a]">
+            {(isSuperAdmin ? "IJ" : (tenantDisplay || "WS")).slice(0, 2).toUpperCase()}
+          </span>
+          <span className="min-w-0 flex-1 leading-tight">
+            <span className="block truncate text-[12px] font-semibold text-foreground">
+              {isSuperAdmin ? "IJAARO Platform" : tenantDisplay || "Workspace"}
+            </span>
+            <span className="block truncate text-[10px] text-muted-foreground">
+              {isSuperAdmin ? "Super Admin console" : workspaceKindLabel}
+            </span>
+          </span>
+          {memberships.length > 1 && !isSuperAdmin ? (
+            <ChevronsUpDown className="h-3.5 w-3.5 shrink-0 text-muted-foreground" aria-hidden />
+          ) : null}
+        </div>
       </div>
 
       <nav
-        className="relative flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto overflow-x-hidden p-3"
+        className="relative flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto overflow-x-hidden px-3 py-2"
         aria-label="Primary"
       >
+        {!isSuperAdmin ? (
+          <p className="-mb-3 px-3 text-[10px] font-semibold uppercase tracking-[0.14em] text-muted-foreground/70">
+            Main
+          </p>
+        ) : null}
         {navSections.map((group) => (
           <div key={group.section || "main"} className="space-y-1">
             {group.section ? (
-              <p className="px-3 pb-1 text-[10px] font-semibold uppercase tracking-[0.12em] text-white/35">
+              <p className="px-3 pb-1 text-[10px] font-semibold uppercase tracking-[0.14em] text-muted-foreground/70">
                 {group.section}
               </p>
             ) : null}
@@ -234,7 +266,7 @@ export function AppShell() {
         ))}
       </nav>
 
-      <div className="relative shrink-0 space-y-1 border-t border-white/10 p-3">
+      <div className="relative shrink-0 space-y-1 border-t border-sidebar-border p-3">
         {showBranding && (
           <NavLink
             to={`/app/branding${tenantSearch}`}
@@ -260,7 +292,7 @@ export function AppShell() {
         <button
           type="button"
           onClick={() => void handleSignOut()}
-          className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm font-medium text-white/70 transition-colors hover:bg-white/10 hover:text-white"
+          className="flex w-full items-center gap-3 rounded-xl px-3 py-2 text-left text-[13px] font-medium text-muted-foreground transition-colors hover:bg-red-500/10 hover:text-red-500"
         >
           <LogOut className="h-4 w-4 shrink-0" />
           Sign out
@@ -269,23 +301,12 @@ export function AppShell() {
     </>
   );
 
-  const sidebarSurface = (
-    <>
-      <div
-        className="pointer-events-none absolute inset-0 opacity-40"
-        style={{
-          background:
-            "radial-gradient(ellipse 80% 50% at 0% 0%, rgba(43,140,255,0.18), transparent 55%), radial-gradient(ellipse 60% 40% at 100% 100%, rgba(31,168,90,0.12), transparent 50%)",
-        }}
-      />
-      {sidebarBody}
-    </>
-  );
+  const sidebarSurface = sidebarBody;
 
   return (
     <div className="flex h-svh overflow-hidden bg-background">
       {/* Desktop sidebar (hidden only under md via max-md) */}
-      <aside className="relative hidden h-full w-[264px] shrink-0 flex-col overflow-hidden bg-sidebar text-white md:flex">
+      <aside className="relative hidden h-full w-[248px] shrink-0 flex-col overflow-hidden border-r border-sidebar-border bg-sidebar text-sidebar-foreground md:flex">
         {sidebarSurface}
       </aside>
 
@@ -294,13 +315,13 @@ export function AppShell() {
         <div className="fixed inset-0 z-40 md:hidden" role="presentation">
           <button
             type="button"
-            className="absolute inset-0 bg-black/50"
+            className="absolute inset-0 bg-[#020817]/60 backdrop-blur-sm"
             aria-label="Close navigation menu"
             onClick={() => setMobileNavOpen(false)}
           />
           <aside
             id={mobileNavId}
-            className="relative flex h-full w-[min(264px,85vw)] flex-col overflow-hidden bg-sidebar text-white shadow-xl"
+            className="animate-fade-up relative flex h-full w-[min(264px,85vw)] flex-col overflow-hidden border-r border-sidebar-border bg-sidebar text-sidebar-foreground shadow-xl"
             aria-label="Workspace navigation"
           >
             {sidebarSurface}
@@ -309,7 +330,7 @@ export function AppShell() {
       ) : null}
 
       <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
-        <header className="flex h-14 shrink-0 items-center justify-between gap-3 border-b border-border/80 bg-card/95 px-3 backdrop-blur-sm sm:gap-4 sm:px-5">
+        <header className="flex h-16 shrink-0 items-center justify-between gap-3 border-b border-border bg-background/90 px-3 backdrop-blur-md sm:gap-4 sm:px-6">
           <div className="flex min-w-0 items-center gap-2">
             <button
               type="button"
@@ -322,13 +343,14 @@ export function AppShell() {
               {mobileNavOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
             </button>
             <div className="min-w-0">
-              <h1 className="font-display text-base font-semibold text-foreground">{title}</h1>
+              <h1 className="font-display text-lg font-bold tracking-tight text-foreground">{title}</h1>
               <p className="truncate text-[11px] text-muted-foreground">
+                {todayLabel}
                 {isSuperAdmin
-                  ? "Secure tenant provisioning & audit oversight"
+                  ? " · Secure tenant provisioning & audit oversight"
                   : activeMembership
-                    ? `${tenantDisplay || activeMembership.tenant.name} · isolated tenant`
-                    : "Role-aware workspace"}
+                    ? ` · ${tenantDisplay || activeMembership.tenant.name}`
+                    : ""}
               </p>
             </div>
           </div>
@@ -336,7 +358,7 @@ export function AppShell() {
           <div className="flex shrink-0 items-center gap-2 sm:gap-3">
             {memberships.length > 1 && !isSuperAdmin && (
               <select
-                className="h-9 max-w-[9.5rem] rounded-lg border border-border bg-card px-2 text-sm sm:max-w-[14rem]"
+                className="h-9 max-w-[9.5rem] rounded-full border border-border bg-card px-3 text-[13px] sm:max-w-[14rem] dark:border-white/10"
                 value={activeMembership?.id ?? ""}
                 onChange={(e) => setActiveMembershipId(e.target.value || null)}
                 aria-label="Switch workspace membership"
@@ -349,13 +371,22 @@ export function AppShell() {
               </select>
             )}
 
+            {canAddProperty ? (
+              <Link to={`/app/landlord/properties/new${tenantSearch}`} className="hidden sm:inline-flex">
+                <Button size="sm" className="h-9 rounded-full px-4">
+                  <Plus className="h-4 w-4" />
+                  Add property
+                </Button>
+              </Link>
+            ) : null}
+
             <div className="flex items-center gap-1.5">
-              <ThemeToggle variant="ghost" />
+              <ThemeToggle />
               <button
                 type="button"
                 onClick={() => void onRefresh()}
                 disabled={refreshing}
-                className="flex h-9 w-9 items-center justify-center rounded-lg text-muted-foreground transition hover:bg-muted hover:text-foreground disabled:opacity-60"
+                className="flex h-9 w-9 items-center justify-center rounded-full border border-border bg-card text-muted-foreground transition hover:text-foreground disabled:opacity-60 dark:border-white/10 dark:bg-white/5"
                 title="Refresh"
                 aria-label="Refresh"
               >
@@ -363,12 +394,12 @@ export function AppShell() {
               </button>
               <button
                 type="button"
-                className="relative hidden h-9 w-9 items-center justify-center rounded-lg text-muted-foreground transition hover:bg-muted hover:text-foreground sm:flex"
+                className="relative hidden h-9 w-9 items-center justify-center rounded-full border border-border bg-card text-muted-foreground transition hover:text-foreground sm:flex dark:border-white/10 dark:bg-white/5"
                 title="Notifications"
                 aria-label="Notifications"
               >
                 <Bell className="h-4 w-4" />
-                <span className="absolute right-2 top-2 h-1.5 w-1.5 rounded-full bg-red-500" />
+                <span className="animate-blink absolute right-2 top-2 h-1.5 w-1.5 rounded-full bg-red-500" />
               </button>
             </div>
 
@@ -396,8 +427,8 @@ export function AppShell() {
             </Link>
           </div>
         </header>
-        <main className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden bg-[radial-gradient(ellipse_at_top,_rgba(43,140,255,0.04),_transparent_55%)] p-4 sm:p-6 dark:bg-[radial-gradient(ellipse_at_top,_rgba(43,140,255,0.06),_transparent_50%)]">
-          <div className="mx-auto w-full max-w-6xl">
+        <main className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden bg-background p-4 sm:p-6">
+          <div key={location.pathname} className="animate-fade-up mx-auto w-full max-w-6xl">
             <Outlet />
           </div>
         </main>
