@@ -1,3 +1,4 @@
+import { Suspense, useEffect } from "react";
 import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
 import { AuthProvider, useAuth } from "@/auth/AuthProvider";
 import {
@@ -9,54 +10,107 @@ import { AppShell } from "@/components/layout/AppShell";
 import { TenantSlugSync } from "@/components/TenantSlugSync";
 import { workspaceAppHomePath } from "@/lib/roles";
 import { resolveTenantKeyFromLocation } from "@/lib/tenant";
+import { lazyPage, preloadPages, whenIdle, type PageGroup } from "@/lib/lazyPage";
+import { prefetchLandlordDashboard } from "@/pages/landlord/landlordDashboardData";
 import { LandingPage } from "@/pages/LandingPage";
 import { LoginPage } from "@/pages/LoginPage";
-import { SignupPage } from "@/pages/SignupPage";
-import { CreateWorkspacePage } from "@/pages/CreateWorkspacePage";
-import { TenantLandingPage } from "@/pages/TenantLandingPage";
-import { OverviewPage } from "@/pages/OverviewPage";
-import { SuperAdminDashboard } from "@/pages/admin/SuperAdminDashboard";
-import { TenantsPage } from "@/pages/admin/TenantsPage";
-import { TenantDetailPage } from "@/pages/admin/TenantDetailPage";
-import { AdminPropertiesPage } from "@/pages/admin/AdminPropertiesPage";
-import { AdminUtilityOpsPage } from "@/pages/admin/AdminUtilityOpsPage";
-import { AdminPaymentsPage } from "@/pages/admin/AdminPaymentsPage";
-import { AdminReportsPage } from "@/pages/admin/AdminReportsPage";
-import { AuditPage } from "@/pages/admin/AuditPage";
-import { LandlordHome } from "@/pages/landlord/LandlordHome";
-import { PropertiesPage } from "@/pages/landlord/PropertiesPage";
-import { PropertyFormPage } from "@/pages/landlord/PropertyFormPage";
-import { PropertyDetailPage } from "@/pages/landlord/PropertyDetailPage";
-import { TenanciesPage } from "@/pages/landlord/TenanciesPage";
-import { TenancyDetailPage } from "@/pages/landlord/TenancyDetailPage";
-import { TenanciesRentLayout } from "@/pages/landlord/TenanciesRentLayout";
-import { PaymentsReviewPage } from "@/pages/landlord/PaymentsReviewPage";
-import { InviteRenterPage } from "@/pages/landlord/InviteRenterPage";
-import { ApplicationsPage } from "@/pages/landlord/ApplicationsPage";
-import { StaffMembersPage } from "@/pages/landlord/StaffMembersPage";
-import { ApplyToRentPage } from "@/pages/ApplyToRentPage";
-import { MyApplicationsPage } from "@/pages/MyApplicationsPage";
-import { PublicListingDetailPage } from "@/pages/PublicListingDetailPage";
-import { RenterDashboard } from "@/pages/renter/RenterDashboard";
-import { BrowseListingsPage } from "@/pages/renter/BrowseListingsPage";
-import { ListingDetailPage } from "@/pages/renter/ListingDetailPage";
-import { RenterPaymentsPage } from "@/pages/renter/RenterPaymentsPage";
-import { RenterTenancyPage } from "@/pages/renter/RenterTenancyPage";
-import { UtilityDashboard } from "@/pages/utility/UtilityDashboard";
-import { CustomersPage } from "@/pages/utility/CustomersPage";
-import { CustomerDetailPage } from "@/pages/utility/CustomerDetailPage";
-import { FinancePaymentsLayout } from "@/pages/utility/FinancePaymentsLayout";
-import { MetersPage } from "@/pages/utility/MetersPage";
-import { ReadingsPage } from "@/pages/utility/ReadingsPage";
-import { BillsPage } from "@/pages/utility/BillsPage";
-import { PaymentsReviewPage as UtilityPaymentsReviewPage } from "@/pages/utility/PaymentsReviewPage";
-import { ReportsPage } from "@/pages/utility/ReportsPage";
-import { StaffPage as UtilityStaffPage } from "@/pages/utility/StaffPage";
-import { CustomerBillsPage } from "@/pages/utility/CustomerBillsPage";
-import { CustomerPaymentsPage } from "@/pages/utility/CustomerPaymentsPage";
-import { AccountPage } from "@/pages/AccountPage";
-import { SetPasswordPage } from "@/pages/SetPasswordPage";
-import { WorkspaceBrandingPage } from "@/pages/WorkspaceBrandingPage";
+
+/* Every page below is its own chunk, downloaded in the background (see PagePreloader). */
+const SignupPage = lazyPage("public", () => import("@/pages/SignupPage"), "SignupPage");
+const CreateWorkspacePage = lazyPage("public", () => import("@/pages/CreateWorkspacePage"), "CreateWorkspacePage");
+const TenantLandingPage = lazyPage("public", () => import("@/pages/TenantLandingPage"), "TenantLandingPage");
+const OverviewPage = lazyPage("common", () => import("@/pages/OverviewPage"), "OverviewPage");
+const SuperAdminDashboard = lazyPage("admin", () => import("@/pages/admin/SuperAdminDashboard"), "SuperAdminDashboard");
+const TenantsPage = lazyPage("admin", () => import("@/pages/admin/TenantsPage"), "TenantsPage");
+const TenantDetailPage = lazyPage("admin", () => import("@/pages/admin/TenantDetailPage"), "TenantDetailPage");
+const AdminPropertiesPage = lazyPage("admin", () => import("@/pages/admin/AdminPropertiesPage"), "AdminPropertiesPage");
+const AdminUtilityOpsPage = lazyPage("admin", () => import("@/pages/admin/AdminUtilityOpsPage"), "AdminUtilityOpsPage");
+const AdminPaymentsPage = lazyPage("admin", () => import("@/pages/admin/AdminPaymentsPage"), "AdminPaymentsPage");
+const AdminReportsPage = lazyPage("admin", () => import("@/pages/admin/AdminReportsPage"), "AdminReportsPage");
+const AuditPage = lazyPage("admin", () => import("@/pages/admin/AuditPage"), "AuditPage");
+const LandlordHome = lazyPage("landlord", () => import("@/pages/landlord/LandlordHome"), "LandlordHome");
+const PropertiesPage = lazyPage("landlord", () => import("@/pages/landlord/PropertiesPage"), "PropertiesPage");
+const PropertyFormPage = lazyPage("landlord", () => import("@/pages/landlord/PropertyFormPage"), "PropertyFormPage");
+const PropertyDetailPage = lazyPage("landlord", () => import("@/pages/landlord/PropertyDetailPage"), "PropertyDetailPage");
+const TenanciesPage = lazyPage("landlord", () => import("@/pages/landlord/TenanciesPage"), "TenanciesPage");
+const TenancyDetailPage = lazyPage("landlord", () => import("@/pages/landlord/TenancyDetailPage"), "TenancyDetailPage");
+const TenanciesRentLayout = lazyPage("landlord", () => import("@/pages/landlord/TenanciesRentLayout"), "TenanciesRentLayout");
+const PaymentsReviewPage = lazyPage("landlord", () => import("@/pages/landlord/PaymentsReviewPage"), "PaymentsReviewPage");
+const InviteRenterPage = lazyPage("landlord", () => import("@/pages/landlord/InviteRenterPage"), "InviteRenterPage");
+const ApplicationsPage = lazyPage("landlord", () => import("@/pages/landlord/ApplicationsPage"), "ApplicationsPage");
+const StaffMembersPage = lazyPage("landlord", () => import("@/pages/landlord/StaffMembersPage"), "StaffMembersPage");
+const ApplyToRentPage = lazyPage("public", () => import("@/pages/ApplyToRentPage"), "ApplyToRentPage");
+const MyApplicationsPage = lazyPage("public", () => import("@/pages/MyApplicationsPage"), "MyApplicationsPage");
+const PublicListingDetailPage = lazyPage("public", () => import("@/pages/PublicListingDetailPage"), "PublicListingDetailPage");
+const RenterDashboard = lazyPage("renter", () => import("@/pages/renter/RenterDashboard"), "RenterDashboard");
+const BrowseListingsPage = lazyPage("renter", () => import("@/pages/renter/BrowseListingsPage"), "BrowseListingsPage");
+const ListingDetailPage = lazyPage("renter", () => import("@/pages/renter/ListingDetailPage"), "ListingDetailPage");
+const RenterPaymentsPage = lazyPage("renter", () => import("@/pages/renter/RenterPaymentsPage"), "RenterPaymentsPage");
+const RenterTenancyPage = lazyPage("renter", () => import("@/pages/renter/RenterTenancyPage"), "RenterTenancyPage");
+const UtilityDashboard = lazyPage("utility", () => import("@/pages/utility/UtilityDashboard"), "UtilityDashboard");
+const CustomersPage = lazyPage("utility", () => import("@/pages/utility/CustomersPage"), "CustomersPage");
+const CustomerDetailPage = lazyPage("utility", () => import("@/pages/utility/CustomerDetailPage"), "CustomerDetailPage");
+const FinancePaymentsLayout = lazyPage("utility", () => import("@/pages/utility/FinancePaymentsLayout"), "FinancePaymentsLayout");
+const MetersPage = lazyPage("utility", () => import("@/pages/utility/MetersPage"), "MetersPage");
+const ReadingsPage = lazyPage("utility", () => import("@/pages/utility/ReadingsPage"), "ReadingsPage");
+const BillsPage = lazyPage("utility", () => import("@/pages/utility/BillsPage"), "BillsPage");
+const UtilityPaymentsReviewPage = lazyPage("utility", () => import("@/pages/utility/PaymentsReviewPage"), "PaymentsReviewPage");
+const ReportsPage = lazyPage("utility", () => import("@/pages/utility/ReportsPage"), "ReportsPage");
+const UtilityStaffPage = lazyPage("utility", () => import("@/pages/utility/StaffPage"), "StaffPage");
+const CustomerBillsPage = lazyPage("utility", () => import("@/pages/utility/CustomerBillsPage"), "CustomerBillsPage");
+const CustomerPaymentsPage = lazyPage("utility", () => import("@/pages/utility/CustomerPaymentsPage"), "CustomerPaymentsPage");
+const AccountPage = lazyPage("common", () => import("@/pages/AccountPage"), "AccountPage");
+const SetPasswordPage = lazyPage("public", () => import("@/pages/SetPasswordPage"), "SetPasswordPage");
+const WorkspaceBrandingPage = lazyPage("common", () => import("@/pages/WorkspaceBrandingPage"), "WorkspaceBrandingPage");
+
+/** Start the chunk for the page being opened right away, in parallel with auth. */
+function preloadForCurrentPath() {
+  if (typeof window === "undefined") return;
+  if (resolveTenantKeyFromLocation()) void TenantLandingPage.preload();
+  const path = window.location.pathname;
+  const groups: PageGroup[] = [];
+  if (path.startsWith("/app")) groups.push("common");
+  if (path.startsWith("/app/landlord")) groups.push("landlord");
+  if (path.startsWith("/app/renter")) groups.push("renter");
+  if (/^\/app\/(water|electricity)/.test(path)) groups.push("utility");
+  if (path.startsWith("/app/admin")) groups.push("admin");
+  if (groups.length) preloadPages(...groups);
+}
+preloadForCurrentPath();
+
+/**
+ * Warms what the signed-in user (or visitor) will open next: page code for their roles,
+ * and the landlord dashboard data, so screens open without a loading state.
+ */
+function PagePreloader() {
+  const { session, loading, isSuperAdmin, memberships, activeMembership, user } = useAuth();
+
+  useEffect(() => whenIdle(() => preloadPages("public")), []);
+
+  useEffect(() => {
+    if (loading || !session) return;
+    const groups: PageGroup[] = ["common"];
+    if (isSuperAdmin) groups.push("admin");
+    const types = new Set(memberships.map((m) => m.tenant.tenant_type));
+    if (types.has("landlord")) groups.push("landlord", "renter");
+    if (types.has("water_company") || types.has("electricity_company")) groups.push("utility");
+    return whenIdle(() => preloadPages(...groups));
+  }, [loading, session, isSuperAdmin, memberships]);
+
+  useEffect(() => {
+    if (loading || !user || !activeMembership) return;
+    const m = activeMembership;
+    if (m.tenant.tenant_type !== "landlord") return;
+    if (m.role !== "landlord_admin" && m.role !== "landlord_staff") return;
+    return whenIdle(() => prefetchLandlordDashboard(user.id, m.tenant_id), 800);
+  }, [loading, user, activeMembership]);
+
+  return null;
+}
+
+function PageFallback() {
+  return <div className="min-h-screen bg-background" aria-busy="true" />;
+}
 
 function HomeEntry() {
   const { session, loading, isSuperAdmin, memberships } = useAuth();
@@ -64,8 +118,8 @@ function HomeEntry() {
 
   if (loading) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-background text-muted-foreground">
-        Loading…
+      <div className="flex min-h-screen items-center justify-center bg-background" aria-busy="true">
+        <span className="h-10 w-10 animate-spin rounded-full border-[3px] border-brand-teal/15 border-t-brand-power" />
       </div>
     );
   }
@@ -91,6 +145,8 @@ export default function App() {
     <AuthProvider>
       <BrowserRouter>
         <TenantSlugSync />
+        <PagePreloader />
+        <Suspense fallback={<PageFallback />}>
         <Routes>
           <Route path="/" element={<HomeEntry />} />
           <Route path="/login" element={<LoginPage />} />
@@ -234,6 +290,7 @@ export default function App() {
 
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
+        </Suspense>
       </BrowserRouter>
     </AuthProvider>
   );

@@ -15,6 +15,7 @@ import {
 } from "@/auth/authSessionCoherence";
 import { resolveSignupEmailRedirectTo } from "@/lib/signupEmailRedirect";
 import { supabase } from "@/lib/supabase";
+import { clearQueryCache } from "@/lib/queryCache";
 import type { AppRole, Profile, Tenant, TenantMembership } from "@/types/database";
 
 export type MembershipWithTenant = TenantMembership & { tenant: Tenant };
@@ -163,6 +164,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         }, 0);
         return;
       }
+      clearQueryCache();
       setLoading(false);
     });
 
@@ -258,6 +260,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const signOut = async () => {
     await supabase.auth.signOut();
+    // Private cached data must never outlive the session that fetched it.
+    clearQueryCache();
   };
 
   const value: AuthState = {

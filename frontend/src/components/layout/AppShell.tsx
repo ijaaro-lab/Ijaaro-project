@@ -1,4 +1,4 @@
-import { useEffect, useId, useState } from "react";
+import { Suspense, useEffect, useId, useState } from "react";
 import { NavLink, Outlet, useLocation, Link, useNavigate } from "react-router-dom";
 import {
   Bell,
@@ -85,6 +85,20 @@ function roleDisplay(isSuperAdmin: boolean, role: AppRole | null): string {
   if (!role) return "Member";
   if (role === "utility_admin" || role === "landlord_admin") return "Admin";
   return role.replace(/_/g, " ");
+}
+
+/** Shown only if a page chunk was not preloaded yet (rare: chunks warm up on idle). */
+function OutletFallback() {
+  return (
+    <div className="space-y-4" aria-busy="true">
+      <div className="h-32 animate-pulse rounded-3xl bg-muted dark:bg-white/[0.04]" />
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        {[0, 1, 2, 3].map((i) => (
+          <div key={i} className="h-28 animate-pulse rounded-2xl bg-muted dark:bg-white/[0.04]" />
+        ))}
+      </div>
+    </div>
+  );
 }
 
 export function AppShell() {
@@ -429,7 +443,9 @@ export function AppShell() {
         </header>
         <main className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden bg-background p-4 sm:p-6">
           <div key={location.pathname} className="animate-fade-up mx-auto w-full max-w-6xl">
-            <Outlet />
+            <Suspense fallback={<OutletFallback />}>
+              <Outlet />
+            </Suspense>
           </div>
         </main>
       </div>

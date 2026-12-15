@@ -1,10 +1,11 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { ArrowUpRight, Building2, Droplets, MapPin, Zap } from "lucide-react";
 import { PropertyCoverImage } from "@/components/listings/PropertyCoverImage";
 import { Reveal, TiltCard } from "@/components/motion/motion";
 import { tr, type Lang } from "@/lib/i18n";
 import { formatPropertyTypeLabel } from "@/lib/propertyPhotos";
 import { fetchPublicListingCovers } from "@/lib/publicListingPhotos";
+import { prefetchQuery, useCachedQuery } from "@/lib/queryCache";
 import { supabase } from "@/lib/supabase";
 import { tenantWorkspaceUrl, usesTenantSearchParam, withTenantSearch } from "@/lib/tenant";
 import { cn } from "@/lib/utils";
@@ -96,44 +97,52 @@ function listingHref(key: string, id: string) {
   return `${tenantWorkspaceUrl(key).replace(/\/$/, "")}/listings/${id}`;
 }
 
-/** Loads the public showcase. Fails quietly (sections hide) if the RPCs are not deployed yet. */
-export function usePlatformShowcase() {
-  const [workspaces, setWorkspaces] = useState<PublicWorkspace[]>([]);
-  const [listings, setListings] = useState<FeaturedListing[]>([]);
-  const [covers, setCovers] = useState<Record<string, string>>({});
-  const [loading, setLoading] = useState(true);
+type ShowcaseData = { workspaces: PublicWorkspace[]; listings: FeaturedListing[] };
 
-  useEffect(() => {
-    let cancelled = false;
-    void (async () => {
-      const [ws, ls] = await Promise.all([
-        supabase.rpc("list_public_workspaces", { p_limit: 24 }),
-        supabase.rpc("list_public_featured_listings", { p_limit: 8 }),
-      ]);
-      if (cancelled) return;
-      const wsRows = ws.error ? [] : ((ws.data as PublicWorkspace[] | null) ?? []);
-      const lsRows = ls.error ? [] : ((ls.data as FeaturedListing[] | null) ?? []);
-      setWorkspaces(wsRows);
-      setListings(lsRows);
-      setLoading(false);
-
-      // Cover photos come from the existing per-landlord public photo function.
-      const byTenant = new Map<string, string[]>();
-      for (const row of lsRows) {
-        byTenant.set(row.tenant_key, [...(byTenant.get(row.tenant_key) ?? []), row.id]);
-      }
-      const parts = await Promise.all(
-        [...byTenant].map(([key, ids]) => fetchPublicListingCovers(key, ids).catch(() => ({}))),
-      );
-      if (!cancelled) setCovers(Object.assign({}, ...parts));
-    })();
-    return () => {
-      cancelled = true;
-    };
-  }, []);
-
-  return { workspaces, listings, covers, loading };
+async function loadShowcase(): Promise<ShowcaseData> {
+  const [ws, ls] = await Promise.all([
+    supabase.rpc("list_public_workspaces", { p_limit: 24 }),
+    supabase.rpc("list_public_featured_listings", { p_limit: 8 }),
+  ]);
+  return {
+    workspaces: ws.error ? [] : ((ws.data as PublicWorkspace[] | null) ?? []),
+    listings: ls.error ? [] : ((ls.data as FeaturedListing[] | null) ?? []),
+  };
 }
+
+/** Cover photos come from the existing per-landlord public photo function (signed URLs: memory only). */
+async function loadCovers(listings: FeaturedListing[]): Promise<Record<string, string>> {
+  const byTenant = new Map<string, string[]>();
+  for (const row of listings) {
+    byTenant.set(row.tenant_key, [...(byTenant.get(row.tenant_key) ?? []), row.id]);
+  }
+  const parts = await Promise.all(
+    [...byTenant].map(([key, ids]) => fetchPublicListingCovers(key, ids).catch(() => ({}))),
+  );
+  return Object.assign({}, ...parts) as Record<string, string>;
+}
+
+/** Start the public showcase request as early as possible (called before React mounts). */
+export function prefetchPlatformShowcase() {
+  prefetchQuery("public:showcase", loadShowcase, { persist: true, staleMs: 60_000 });
+}
+
+/**
+ * Public showcase data. Public-only, so it is kept in localStorage: repeat visits paint
+ * instantly and refresh in the background. Sections hide quietly if the RPCs fail.
+ */
+export function usePlatformShowcase() {
+  const main = useCachedQuery("public:showcase", loadShowcase, { persist: true, staleMs: 60_000 });
+  const workspaces = main.data?.workspaces ?? NONE_WS;
+  const listings = main.data?.listings ?? NONE_LS;
+  const coverKey = listings.length ? `public:covers:${listings.map((l) => l.id).join(",")}` : null;
+  const covers = useCachedQuery(coverKey, () => loadCovers(listings), { staleMs: 10 * 60_000 });
+  return { workspaces, listings, covers: covers.data ?? NO_COVERS, loading: main.loading };
+}
+
+const NONE_WS: PublicWorkspace[] = [];
+const NONE_LS: FeaturedListing[] = [];
+const NO_COVERS: Record<string, string> = {};
 
 function WorkspaceLogo({ ws, className }: { ws: Pick<PublicWorkspace, "name" | "logo_url" | "accent_color">; className?: string }) {
   const [broken, setBroken] = useState(false);

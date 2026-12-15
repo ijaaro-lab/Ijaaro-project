@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type CSSProperties, type ReactNode } from "react";
+import { useMemo, useState, type CSSProperties, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import {
   ArrowRight,
@@ -13,20 +13,17 @@ import { useAuth } from "@/auth/AuthProvider";
 import { IjaaroMark } from "@/components/brand/BrandMark";
 import { CountUp, Reveal, useInView } from "@/components/motion/motion";
 import { money } from "@/lib/format";
-import { supabase } from "@/lib/supabase";
+import { useCachedQuery } from "@/lib/queryCache";
 import { tenantSearchSuffix } from "@/lib/tenant";
 import { brandingString } from "@/lib/uploadImage";
 import { cn } from "@/lib/utils";
-import type {
-  LandlordRentalApplicationRow,
-  Property,
-  RentCharge,
-  RentPayment,
-} from "@/types/database";
+import {
+  landlordDashboardKey,
+  loadLandlordDashboard,
+  type LandlordDashboardData,
+  type RenterRow,
+} from "./landlordDashboardData";
 
-type RenterRow = { user_id: string; full_name: string | null; email: string | null };
-type PaidRow = Pick<RentPayment, "amount" | "reviewed_at" | "submitted_at">;
-type ChargeRow = Pick<RentCharge, "amount_due" | "due_date" | "status">;
 
 const card =
   "rounded-2xl border border-border bg-card shadow-[0_1px_2px_rgba(2,73,66,0.04)] dark:border-white/[0.07] dark:bg-[#08201c] dark:shadow-none";
@@ -338,6 +335,9 @@ function OccupancyDonut({
   );
 }
 
+const EMPTY: never[] = [];
+const NO_RENTERS: Record<string, RenterRow> = {};
+
 export function LandlordDashboard() {
   const { activeMembership, profile } = useAuth();
   const tenantId = activeMembership?.tenant_id;
@@ -346,81 +346,18 @@ export function LandlordDashboard() {
     brandingString(branding, "display_name") || activeMembership?.tenant.name || "Workspace";
   const search = tenantSearchSuffix(activeMembership?.tenant.slug);
 
-  const [properties, setProperties] = useState<Property[]>([]);
-  const [pending, setPending] = useState<RentPayment[]>([]);
-  const [applications, setApplications] = useState<LandlordRentalApplicationRow[]>([]);
-  const [paid, setPaid] = useState<PaidRow[]>([]);
-  const [charges, setCharges] = useState<ChargeRow[]>([]);
-  const [renters, setRenters] = useState<Record<string, RenterRow>>({});
-  const [error, setError] = useState<string | null>(null);
-  const [loading, setLoading] = useState(true);
-
-  useEffect(() => {
-    if (!tenantId) {
-      setLoading(false);
-      return;
-    }
-    let cancelled = false;
-    (async () => {
-      setLoading(true);
-      const since = new Date();
-      since.setMonth(since.getMonth() - 12);
-      since.setDate(1);
-      const sinceIso = since.toISOString();
-
-      const [propsRes, payRes, appRes, paidRes, chargeRes, renterRes] = await Promise.all([
-        supabase
-          .from("properties")
-          .select("*")
-          .eq("tenant_id", tenantId)
-          .order("created_at", { ascending: false }),
-        supabase
-          .from("rent_payments")
-          .select("*")
-          .eq("tenant_id", tenantId)
-          .eq("status", "pending")
-          .order("submitted_at", { ascending: false }),
-        supabase.rpc("list_landlord_rental_applications", { p_status: null }),
-        supabase
-          .from("rent_payments")
-          .select("amount, reviewed_at, submitted_at")
-          .eq("tenant_id", tenantId)
-          .eq("status", "paid")
-          .gte("submitted_at", sinceIso),
-        supabase
-          .from("rent_charges")
-          .select("amount_due, due_date, status")
-          .eq("tenant_id", tenantId)
-          .gte("due_date", sinceIso.slice(0, 10)),
-        supabase.rpc("list_same_tenant_member_profiles", { p_tenant_id: tenantId }),
-      ]);
-      if (cancelled) return;
-
-      const firstError =
-        propsRes.error || payRes.error || appRes.error || paidRes.error || chargeRes.error;
-      if (firstError) {
-        setError(firstError.message || "Failed to load");
-        setLoading(false);
-        return;
-      }
-
-      setError(null);
-      setProperties(propsRes.data ?? []);
-      setPending(payRes.data ?? []);
-      const all = (appRes.data as LandlordRentalApplicationRow[] | null) ?? [];
-      setApplications(all.filter((r) => r.tenant_id === tenantId));
-      setPaid((paidRes.data ?? []) as PaidRow[]);
-      setCharges((chargeRes.data ?? []) as ChargeRow[]);
-      // Names are a nice-to-have: a failure here must not hide the dashboard.
-      const map: Record<string, RenterRow> = {};
-      for (const r of ((renterRes.data ?? []) as RenterRow[])) map[r.user_id] = r;
-      setRenters(map);
-      setLoading(false);
-    })();
-    return () => {
-      cancelled = true;
-    };
-  }, [tenantId]);
+  const { user } = useAuth();
+  const cacheKey = user && tenantId ? landlordDashboardKey(user.id, tenantId) : null;
+  // Cached (or prefetched right after sign-in) data renders instantly; it refreshes in the background.
+  const query = useCachedQuery<LandlordDashboardData>(cacheKey, () => loadLandlordDashboard(tenantId!));
+  const properties = query.data?.properties ?? EMPTY;
+  const pending = query.data?.pending ?? EMPTY;
+  const applications = query.data?.applications ?? EMPTY;
+  const paid = query.data?.paid ?? EMPTY;
+  const charges = query.data?.charges ?? EMPTY;
+  const renters: Record<string, RenterRow> = query.data?.renters ?? NO_RENTERS;
+  const error = query.data ? null : query.error;
+  const loading = query.loading;
 
   const months = useMemo(() => lastMonths(12), []);
 

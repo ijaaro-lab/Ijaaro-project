@@ -1,19 +1,28 @@
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type FormEvent } from "react";
 import { Link } from "react-router-dom";
 import {
+  ArrowRight,
   Building2,
   Check,
+  CheckCircle2,
   ChevronLeft,
   ChevronRight,
   Copy,
   Droplets,
   ExternalLink,
+  Globe,
   ImagePlus,
+  LayoutTemplate,
   Loader2,
+  Palette,
+  ShieldCheck,
+  UserRound,
   Zap,
 } from "lucide-react";
 import { useAuth } from "@/auth/AuthProvider";
+import { BrandLockup } from "@/components/brand/BrandMark";
 import { LandingTemplatePicker } from "@/components/landing/LandingTemplatePicker";
+import { TiltCard } from "@/components/motion/motion";
 import { ThemeToggle } from "@/components/theme/ThemeToggle";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -64,30 +73,50 @@ const typeCards: Array<{
   title: string;
   body: string;
   icon: typeof Building2;
-  accent: string;
+  /** Solid brand colour for the icon tile and top bar. */
+  color: string;
+  /** Lighter variant used on dark backgrounds. */
+  darkColor: string;
+  features: string[];
 }> = [
   {
     value: "landlord",
     title: "Landlord",
     body: "Properties, tenancies, rent ledger — your isolated landlord workspace.",
     icon: Building2,
-    accent: "text-brand-green",
+    color: "#024942",
+    darkColor: "#1fbfa6",
+    features: ["Properties & units", "Tenancies & rent ledger", "Renter applications"],
   },
   {
     value: "water_company",
     title: "Water company",
     body: "Customers, meters, water bills, and payment review.",
     icon: Droplets,
-    accent: "text-brand-water",
+    color: "#14a08b",
+    darkColor: "#2dd4bf",
+    features: ["Customers & meters", "Readings & water bills", "Payment review"],
   },
   {
     value: "electricity_company",
     title: "Electricity company",
     body: "Customers, meters, electricity bills, and payment review.",
     icon: Zap,
-    accent: "text-brand-power",
+    color: "#fd8901",
+    darkColor: "#fd8901",
+    features: ["Customers & meters", "Readings & power bills", "Payment review"],
   },
 ];
+
+/** CSS variables so one element can use a different brand colour in dark mode. */
+function typeColorVars(card: { color: string; darkColor: string }) {
+  return { "--tc": card.color, "--tcd": card.darkColor } as CSSProperties;
+}
+
+const tc = "text-[var(--tc)] dark:text-[var(--tcd)]";
+const tcBg = "bg-[var(--tc)] dark:bg-[var(--tcd)]";
+const tcTint =
+  "bg-[color-mix(in_srgb,var(--tc)_12%,transparent)] dark:bg-[color-mix(in_srgb,var(--tcd)_16%,transparent)]";
 
 const stepper = [
   { n: 1, label: "Admin account" },
@@ -458,32 +487,25 @@ export function CreateWorkspacePage() {
   };
 
   const stepperActive = step === 0 ? 0 : Math.min(step, 3);
+  const activeType = typeCards.find((c) => c.value === tenantType) ?? null;
 
   return (
-    <div className="min-h-screen bg-background">
-      <div
-        className="pointer-events-none absolute inset-x-0 top-0 h-72 bg-[radial-gradient(ellipse_at_top,_rgba(22,119,200,0.12),_transparent_60%)]"
-        aria-hidden
-      />
+    <div className="relative min-h-screen bg-background">
+      <div className="bg-grid pointer-events-none absolute inset-0 opacity-70" aria-hidden />
+      <div className="relative flex h-1" aria-hidden>
+        <span className="w-3/4 bg-brand-teal dark:bg-brand-lime" />
+        <span className="w-1/4 bg-brand-power" />
+      </div>
 
-      <header className="relative z-10 mx-auto flex max-w-3xl items-center justify-between px-4 py-5 sm:px-6">
-        <Link to="/" className="flex items-center gap-2">
-          <img
-            src="/brand/ijaaro-logo.png"
-            alt="IJAARO"
-            className="h-10 w-auto object-contain dark:hidden"
-          />
-          <img
-            src="/brand/ijaaro-logo-on-dark.png"
-            alt="IJAARO"
-            className="hidden h-10 w-auto object-contain dark:block"
-          />
+      <header className="relative z-10 mx-auto flex max-w-6xl items-center justify-between px-4 py-5 sm:px-6">
+        <Link to="/" aria-label="IJAARO home">
+          <BrandLockup className="h-11" />
         </Link>
         <div className="flex items-center gap-2">
           <ThemeToggle />
           <Link
             to="/login"
-            className="inline-flex items-center gap-1 text-sm font-medium text-muted-foreground hover:text-foreground"
+            className="inline-flex h-10 items-center gap-1 rounded-xl border border-border bg-card px-4 text-sm font-semibold text-foreground transition hover:-translate-y-0.5 hover:border-brand-teal/40 hover:shadow-sm dark:border-white/10 dark:bg-white/[0.04]"
           >
             <ChevronLeft className="h-4 w-4" />
             Sign in
@@ -493,57 +515,90 @@ export function CreateWorkspacePage() {
 
       <main
         className={cn(
-          "relative z-10 mx-auto px-4 pb-16 sm:px-6",
-          step === 3 ? "max-w-5xl" : "max-w-3xl",
+          "relative z-10 mx-auto px-4 pb-20 sm:px-6",
+          step === 0 ? "max-w-6xl" : step === 3 ? "max-w-5xl" : "max-w-3xl",
         )}
       >
-        {tenantType && step > 0 && step < 4 && (
-          <div className="mb-6 rounded-lg border border-border bg-card px-4 py-2.5 text-sm text-muted-foreground">
-            Workspace type:{" "}
-            <span className="font-semibold text-foreground">
-              {tenantTypeLabel(tenantType)}
-            </span>
-          </div>
-        )}
-
         {step > 0 && step < 4 && (
-          <ol className="mb-10 flex flex-wrap items-center justify-center gap-2 sm:gap-4">
-            {stepper.map((s, i) => {
-              const active = stepperActive === s.n;
-              const done = stepperActive > s.n;
-              return (
-                <li key={s.n} className="flex items-center gap-2 sm:gap-4">
-                  {i > 0 && (
-                    <span className="hidden h-px w-8 bg-border sm:block" aria-hidden />
-                  )}
-                  <div className="flex items-center gap-2">
+          <div className="animate-fade-up mb-8 rounded-2xl border border-border bg-card p-4 shadow-sm sm:p-5 dark:border-white/10 dark:bg-[#08201c]">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              {activeType ? (
+                <div className="flex items-center gap-3">
+                  <span
+                    className={cn("flex h-10 w-10 items-center justify-center rounded-xl", tcTint, tc)}
+                    style={typeColorVars(activeType)}
+                  >
+                    <activeType.icon className="h-5 w-5" />
+                  </span>
+                  <div className="leading-tight">
+                    <p className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+                      Workspace type
+                    </p>
+                    <p className="font-display text-[15px] font-bold text-foreground">{activeType.title}</p>
+                  </div>
+                  {step === 1 ? (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setError(null);
+                        setStep(0);
+                      }}
+                      className="ml-1 rounded-lg px-2 py-1 text-xs font-semibold text-brand-green underline-offset-2 hover:underline dark:text-brand-lime"
+                    >
+                      Change
+                    </button>
+                  ) : null}
+                </div>
+              ) : (
+                <span />
+              )}
+              <span className="rounded-full bg-brand-power/10 px-3 py-1 text-xs font-bold text-[#c96a00] dark:text-brand-power">
+                Step {stepperActive} of 3
+              </span>
+            </div>
+
+            <ol className="relative mt-5 grid grid-cols-3">
+              <span className="absolute left-[16.66%] right-[16.66%] top-4 h-1 rounded-full bg-muted dark:bg-white/10" aria-hidden />
+              <span
+                className="absolute left-[16.66%] top-4 h-1 rounded-full bg-brand-teal transition-all duration-700 ease-out dark:bg-brand-lime"
+                style={{ width: `${((stepperActive - 1) / 2) * 66.67}%` }}
+                aria-hidden
+              />
+              {stepper.map((s) => {
+                const active = stepperActive === s.n;
+                const done = stepperActive > s.n;
+                return (
+                  <li key={s.n} className="relative flex flex-col items-center gap-2 text-center" aria-current={active ? "step" : undefined}>
                     <span
                       className={cn(
-                        "flex h-8 w-8 items-center justify-center rounded-full border-2 text-sm font-bold",
-                        active && "border-brand-blue text-brand-blue",
-                        done && "border-brand-green bg-brand-green text-white",
-                        !active && !done && "border-border text-muted-foreground",
+                        "relative flex h-9 w-9 items-center justify-center rounded-full border-2 text-sm font-bold transition-all duration-500",
+                        done && "border-brand-teal bg-brand-teal text-white dark:border-brand-lime dark:bg-brand-lime dark:text-[#03110f]",
+                        active && "scale-110 border-brand-power bg-card text-brand-teal shadow-[0_0_0_5px_rgba(253,137,1,0.18)] dark:bg-[#08201c] dark:text-white",
+                        !active && !done && "border-border bg-card text-muted-foreground dark:border-white/15 dark:bg-[#08201c]",
                       )}
                     >
-                      {done ? <Check className="h-4 w-4" /> : s.n}
+                      {done ? <Check className="animate-pop h-4 w-4" /> : s.n}
                     </span>
                     <span
                       className={cn(
-                        "text-xs font-semibold uppercase tracking-wide",
-                        active ? "text-brand-blue" : "text-muted-foreground",
+                        "text-[11px] font-semibold uppercase tracking-wide sm:text-xs",
+                        active ? "text-foreground" : "text-muted-foreground",
                       )}
                     >
                       {s.label}
                     </span>
-                  </div>
-                </li>
-              );
-            })}
-          </ol>
+                  </li>
+                );
+              })}
+            </ol>
+          </div>
         )}
 
         {error && (
-          <p className="mb-4 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
+          <p
+            role="alert"
+            className="animate-pop mb-5 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700 dark:border-red-900 dark:bg-red-950/40 dark:text-red-200"
+          >
             {error}
             {error.toLowerCase().includes("already exists") && (
               <>
@@ -561,76 +616,166 @@ export function CreateWorkspacePage() {
 
         {/* Step 0 — type */}
         {step === 0 && (
-          <div>
-            <h1 className="font-display text-3xl font-bold tracking-tight text-foreground sm:text-4xl">
-              Choose your workspace type
-            </h1>
-            <p className="mt-3 max-w-xl text-muted-foreground">
-              Pick how you will use IJAARO. You will create one admin account, then set up
-              your organization and landing page.
-            </p>
-            <div className="mt-8 grid gap-4 sm:grid-cols-3">
-              {typeCards.map((card) => (
-                <button
-                  key={card.value}
-                  type="button"
-                  onClick={() => pickType(card.value)}
-                  className="rounded-xl border border-border bg-card p-5 text-left transition hover:border-brand-blue/50 hover:shadow-md"
-                >
-                  <card.icon className={cn("h-7 w-7", card.accent)} />
-                  <p className="mt-3 font-display text-lg font-semibold text-foreground">
-                    {card.title}
-                  </p>
-                  <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-                    {card.body}
-                  </p>
-                </button>
+          <div className="pt-2">
+            <div className="grid items-center gap-8 lg:grid-cols-[1.05fr_1fr]">
+              <div className="animate-fade-up">
+                <span className="inline-flex items-center gap-2 rounded-full border border-brand-teal/20 bg-card px-3.5 py-1.5 text-xs font-semibold text-brand-teal shadow-sm dark:border-white/10 dark:bg-white/[0.04] dark:text-brand-lime">
+                  <span className="animate-blink h-2 w-2 rounded-full bg-brand-power" />
+                  Get started · about 3 minutes
+                </span>
+                <h1 className="mt-5 font-display text-4xl font-extrabold leading-[1.08] tracking-tight text-foreground sm:text-5xl">
+                  Choose your <span className="text-brand-power">workspace</span> type
+                </h1>
+                <p className="mt-4 max-w-xl text-[16px] leading-relaxed text-muted-foreground">
+                  Pick how you will use IJAARO. You will create one admin account, then set up
+                  your organization and landing page.
+                </p>
+                <ol className="mt-7 flex flex-wrap gap-2.5">
+                  {[
+                    { icon: UserRound, label: "Admin account" },
+                    { icon: Building2, label: "Organization" },
+                    { icon: LayoutTemplate, label: "Landing page" },
+                  ].map((s, i) => (
+                    <li
+                      key={s.label}
+                      className="animate-fade-up inline-flex items-center gap-2 rounded-xl border border-border bg-card px-3 py-2 text-[13px] font-semibold text-foreground shadow-sm dark:border-white/10 dark:bg-[#08201c]"
+                      style={{ animationDelay: `${200 + i * 120}ms` }}
+                    >
+                      <span className="flex h-6 w-6 items-center justify-center rounded-lg bg-brand-teal text-[11px] font-bold text-white dark:bg-brand-lime dark:text-[#03110f]">
+                        {i + 1}
+                      </span>
+                      <s.icon className="h-4 w-4 text-brand-power" />
+                      {s.label}
+                    </li>
+                  ))}
+                </ol>
+              </div>
+              <div className="relative hidden justify-center lg:flex">
+                <div className="animate-spin-slow pointer-events-none absolute left-1/2 top-1/2 aspect-square w-[78%] -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-dashed border-brand-teal/15 dark:border-white/10" aria-hidden />
+                <img
+                  src="/brand/hero-scene.webp"
+                  width={1536}
+                  height={1024}
+                  alt=""
+                  decoding="async"
+                  draggable={false}
+                  className="animate-float-slow relative w-full max-w-[520px] select-none drop-shadow-[0_24px_30px_rgba(2,73,66,0.25)]"
+                />
+              </div>
+            </div>
+
+            <div className="mt-10 grid gap-5 sm:grid-cols-3">
+              {typeCards.map((card, i) => (
+                <div key={card.value} className="animate-fade-up" style={{ animationDelay: `${150 + i * 110}ms` }}>
+                  <TiltCard max={5} className="h-full">
+                    <button
+                      type="button"
+                      style={typeColorVars(card)}
+                      onClick={() => pickType(card.value)}
+                      className="group relative flex h-full w-full flex-col overflow-hidden rounded-3xl border border-border bg-card p-6 text-left shadow-sm transition-all duration-300 hover:-translate-y-1 hover:border-brand-power/60 hover:shadow-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-power dark:border-white/10 dark:bg-[#08201c]"
+                    >
+                      <span className={cn("absolute inset-x-0 top-0 h-1.5", tcBg)} aria-hidden />
+                      <span
+                        className={cn(
+                          "flex h-14 w-14 items-center justify-center rounded-2xl transition-transform duration-300 group-hover:-rotate-6 group-hover:scale-110",
+                          tcTint,
+                          tc,
+                        )}
+                      >
+                        <card.icon className="h-7 w-7" />
+                      </span>
+                      <p className="mt-5 font-display text-xl font-bold text-foreground">{card.title}</p>
+                      <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{card.body}</p>
+                      <ul className="mt-4 space-y-2">
+                        {card.features.map((f) => (
+                          <li key={f} className="flex items-center gap-2 text-[13px] font-medium text-foreground/85">
+                            <CheckCircle2 className={cn("h-4 w-4 shrink-0", tc)} />
+                            {f}
+                          </li>
+                        ))}
+                      </ul>
+                      <span className="mt-6 inline-flex items-center gap-1.5 pt-1 text-sm font-bold text-brand-power">
+                        Get started
+                        <ArrowRight className="h-4 w-4 transition-transform duration-300 group-hover:translate-x-1.5" />
+                      </span>
+                    </button>
+                  </TiltCard>
+                </div>
               ))}
+            </div>
+
+            <div className="mt-8 flex flex-wrap items-center justify-center gap-x-8 gap-y-3 text-[13px] font-medium text-muted-foreground">
+              <span className="inline-flex items-center gap-2">
+                <ShieldCheck className="h-4 w-4 text-brand-green dark:text-brand-lime" />
+                Isolated, row-level secured data
+              </span>
+              <span className="inline-flex items-center gap-2">
+                <Globe className="h-4 w-4 text-brand-green dark:text-brand-lime" />
+                Your own subdomain
+              </span>
+              <span className="inline-flex items-center gap-2">
+                <Palette className="h-4 w-4 text-brand-green dark:text-brand-lime" />
+                Branded landing page
+              </span>
             </div>
           </div>
         )}
 
         {/* Step 4 — success */}
         {step === 4 && result && (
-          <div className="space-y-5">
-            <h1 className="font-display text-3xl font-bold text-foreground">
-              Your workspace landing is ready
-            </h1>
-            <p className="text-muted-foreground">
-              Opening your public portal… Share this subdomain with your team. Only
-              your admin and invited members can sign in there.
-            </p>
-            <div className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-900">
-              <p className="font-semibold">
-                {tenantTypeLabel(result.tenant.tenant_type)} · Active · Subdomain
-              </p>
-              <p className="mt-1 font-mono text-xs">
-                {tenantSubdomainLabel(result.subdomain)}
-              </p>
+          <div className="animate-fade-up mx-auto max-w-xl pt-6 text-center">
+            <div className="relative mx-auto flex h-20 w-20 items-center justify-center">
+              <span className="animate-pulse-ring absolute inset-0 rounded-full bg-brand-teal/30 dark:bg-brand-lime/30" aria-hidden />
+              <span className="animate-pop relative flex h-20 w-20 items-center justify-center rounded-full bg-brand-teal text-white shadow-lg dark:bg-brand-lime dark:text-[#03110f]">
+                <Check className="h-10 w-10" strokeWidth={3} />
+              </span>
             </div>
-            <div className="rounded-xl border border-border bg-card p-5">
-              <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-                Tenant landing URL
-              </p>
-              <p className="mt-2 break-all font-mono text-sm font-semibold text-foreground">
-                {result.workspaceUrl}
-              </p>
-              <div className="mt-4 flex flex-wrap gap-2">
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="outline"
-                  onClick={() => void navigator.clipboard.writeText(result.workspaceUrl)}
-                >
-                  <Copy className="h-3.5 w-3.5" />
-                  Copy URL
-                </Button>
-                <a href={result.workspaceUrl}>
-                  <Button type="button" size="sm" variant="primary">
-                    <ExternalLink className="h-3.5 w-3.5" />
-                    Open landing page
+            <h1 className="mt-6 font-display text-3xl font-extrabold tracking-tight text-foreground sm:text-4xl">
+              Your workspace is ready
+            </h1>
+            <p className="mt-3 text-muted-foreground">
+              Opening your public portal… Share this subdomain with your team. Only your admin and
+              invited members can sign in there.
+            </p>
+            <div className="mt-7 overflow-hidden rounded-3xl border border-border bg-card text-left shadow-sm dark:border-white/10 dark:bg-[#08201c]">
+              <div className="flex h-1.5" aria-hidden>
+                <span className="w-3/4 bg-brand-teal dark:bg-brand-lime" />
+                <span className="w-1/4 bg-brand-power" />
+              </div>
+              <div className="p-6">
+                <div className="flex flex-wrap items-center gap-2 text-xs font-semibold">
+                  <span className="rounded-full bg-brand-teal/10 px-2.5 py-1 text-brand-teal dark:bg-white/10 dark:text-brand-lime">
+                    {tenantTypeLabel(result.tenant.tenant_type)}
+                  </span>
+                  <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/10 px-2.5 py-1 text-emerald-700 dark:text-emerald-300">
+                    <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
+                    Active
+                  </span>
+                  <span className="font-mono text-muted-foreground">{tenantSubdomainLabel(result.subdomain)}</span>
+                </div>
+                <p className="mt-4 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                  Tenant landing URL
+                </p>
+                <p className="mt-1.5 break-all font-mono text-sm font-semibold text-foreground">
+                  {result.workspaceUrl}
+                </p>
+                <div className="mt-5 flex flex-wrap gap-2">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    className="h-10 rounded-xl"
+                    onClick={() => void navigator.clipboard.writeText(result.workspaceUrl)}
+                  >
+                    <Copy className="h-3.5 w-3.5" />
+                    Copy URL
                   </Button>
-                </a>
+                  <a href={result.workspaceUrl}>
+                    <Button type="button" variant="primary" className="h-10 rounded-xl">
+                      <ExternalLink className="h-3.5 w-3.5" />
+                      Open landing page
+                    </Button>
+                  </a>
+                </div>
               </div>
             </div>
           </div>
@@ -638,11 +783,19 @@ export function CreateWorkspacePage() {
 
         {/* Steps 1–3 form */}
         {step >= 1 && step <= 3 && (
-          <form onSubmit={(e) => void onContinue(e)} className="space-y-6">
+          <form
+            onSubmit={(e) => void onContinue(e)}
+            className="relative overflow-hidden rounded-3xl border border-border bg-card p-6 shadow-[0_24px_60px_-34px_rgba(2,73,66,0.45)] sm:p-8 dark:border-white/10 dark:bg-[#08201c]"
+          >
+            <div className="absolute inset-x-0 top-0 flex h-1.5" aria-hidden>
+              <span className="w-3/4 bg-brand-teal dark:bg-brand-lime" />
+              <span className="w-1/4 bg-brand-power" />
+            </div>
+            <div key={step} className="animate-fade-up space-y-6">
             {step === 1 && (
               <>
                 <div>
-                  <h1 className="font-display text-3xl font-bold tracking-tight text-foreground">
+                  <h1 className="font-display text-2xl font-extrabold tracking-tight text-foreground sm:text-3xl">
                     Create your admin account
                   </h1>
                   <p className="mt-2 text-muted-foreground">
@@ -651,11 +804,11 @@ export function CreateWorkspacePage() {
                   </p>
                 </div>
                 {session ? (
-                  <div className="rounded-lg border border-brand-blue/30 bg-brand-blue/5 px-4 py-3 text-sm text-foreground">
+                  <div className="rounded-xl border border-brand-teal/25 bg-brand-teal/5 px-4 py-3 text-sm text-foreground dark:border-white/10 dark:bg-white/[0.04]">
                     You are already signed in. Continue to set up your organization, or{" "}
                     <button
                       type="button"
-                      className="font-semibold text-brand-blue underline"
+                      className="font-semibold text-brand-green underline dark:text-brand-lime"
                       onClick={() => setStep(0)}
                     >
                       change workspace type
@@ -721,7 +874,7 @@ export function CreateWorkspacePage() {
             {step === 2 && (
               <>
                 <div>
-                  <h1 className="font-display text-3xl font-bold tracking-tight text-foreground">
+                  <h1 className="font-display text-2xl font-extrabold tracking-tight text-foreground sm:text-3xl">
                     Set up your organization
                   </h1>
                   <p className="mt-2 text-muted-foreground">
@@ -730,7 +883,7 @@ export function CreateWorkspacePage() {
                       : "Choose a name, subdomain, and public contact details for your workspace."}
                   </p>
                 </div>
-                <div className="space-y-4 rounded-xl border border-border bg-card p-5">
+                <div className="space-y-4">
                   <div>
                     <Label htmlFor="orgName">Organization name</Label>
                     <Input
@@ -758,7 +911,7 @@ export function CreateWorkspacePage() {
                     />
                     <p className="mt-2 text-xs text-muted-foreground">
                       Link:{" "}
-                      <span className="font-mono text-brand-blue">
+                      <span className="font-mono text-brand-green dark:text-brand-lime">
                         {tenantWorkspaceUrl(slug || "slug")}
                       </span>
                     </p>
@@ -804,7 +957,7 @@ export function CreateWorkspacePage() {
             {step === 3 && (
               <>
                 <div>
-                  <h1 className="font-display text-3xl font-bold tracking-tight text-foreground">
+                  <h1 className="font-display text-2xl font-extrabold tracking-tight text-foreground sm:text-3xl">
                     Choose a landing template
                   </h1>
                   <p className="mt-2 text-muted-foreground">
@@ -828,7 +981,7 @@ export function CreateWorkspacePage() {
                     }
                   />
 
-                  <div className="grid gap-6 rounded-xl border border-border bg-card p-5 lg:grid-cols-2">
+                  <div className="grid gap-6 rounded-2xl border border-border bg-background/60 p-5 lg:grid-cols-2 dark:border-white/10 dark:bg-white/[0.02]">
                     <div className="space-y-5">
                       <div>
                         <Label>Organization logo *</Label>
@@ -1105,7 +1258,7 @@ export function CreateWorkspacePage() {
                   </div>
 
                   <div
-                    className="rounded-xl border border-border bg-card p-5"
+                    className="rounded-2xl border border-border bg-background/60 p-5 dark:border-white/10 dark:bg-white/[0.02]"
                     style={{ borderTopWidth: 4, borderTopColor: branding.accentColor }}
                   >
                     <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
@@ -1164,10 +1317,13 @@ export function CreateWorkspacePage() {
               </>
             )}
 
-            <div className="flex flex-wrap items-center justify-between gap-2 pt-2">
+            </div>
+
+            <div className="mt-8 flex flex-wrap items-center justify-between gap-2 border-t border-border pt-6 dark:border-white/10">
               <Button
                 type="button"
                 variant="ghost"
+                className="h-11 rounded-xl px-4"
                 disabled={submitting}
                 onClick={() => {
                   setError(null);
@@ -1178,17 +1334,23 @@ export function CreateWorkspacePage() {
                 <ChevronLeft className="h-4 w-4" />
                 Back
               </Button>
-              <Button type="submit" disabled={submitting}>
+              <Button type="submit" disabled={submitting} className="group h-11 rounded-xl px-6 text-[15px]">
                 {step === 3 ? (
                   submitting ? (
-                    "Creating workspace…"
+                    <>
+                      <Loader2 className="h-4 w-4 animate-spin" />
+                      Creating workspace…
+                    </>
                   ) : (
-                    "Create workspace"
+                    <>
+                      Create workspace
+                      <Check className="h-4 w-4" />
+                    </>
                   )
                 ) : (
                   <>
                     Continue
-                    <ChevronRight className="h-4 w-4" />
+                    <ChevronRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
                   </>
                 )}
               </Button>
@@ -1199,7 +1361,7 @@ export function CreateWorkspacePage() {
         {!loading && !session && step === 0 && (
           <p className="mt-10 text-center text-sm text-muted-foreground">
             Already have an account?{" "}
-            <Link to="/login" className="font-semibold text-brand-blue hover:underline">
+            <Link to="/login" className="font-semibold text-brand-green hover:underline dark:text-brand-lime">
               Sign in
             </Link>
           </p>
