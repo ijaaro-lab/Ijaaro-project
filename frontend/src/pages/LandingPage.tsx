@@ -30,6 +30,7 @@ import {
   WorkspaceShowcase,
   usePlatformShowcase,
 } from "@/components/landing/PlatformShowcase";
+import { PlatformVideos } from "@/components/landing/PlatformVideos";
 import { Reveal, TiltCard, useInView } from "@/components/motion/motion";
 import { Globe3D, GlobeSatellite } from "@/components/motion/Globe3D";
 import { ThemeToggle } from "@/components/theme/ThemeToggle";
@@ -303,7 +304,9 @@ function Hero({ lang }: { lang: Lang }) {
       <div className="relative mx-auto grid max-w-7xl items-center gap-6 px-4 pt-14 sm:px-6 lg:grid-cols-[1fr_1.15fr] lg:pt-16">
         <div>
           <span className="animate-fade-up inline-flex items-center gap-2 rounded-full border border-white/25 bg-white/10 px-3.5 py-1.5 text-[12px] font-semibold">
-            <span className="h-2 w-2 rounded-full bg-brand-power animate-blink" />
+            <span className="flex h-6 w-6 items-center justify-center rounded-full bg-brand-power text-white shadow-[0_0_0_4px_rgba(253,137,1,0.25)]">
+              <Home className="h-3.5 w-3.5" strokeWidth={2.5} />
+            </span>
             {tr(lang, "Integrated Management Platform", "Madal maamul oo isku dhafan")}
           </span>
 
@@ -1117,6 +1120,7 @@ export function LandingPage() {
         <AudienceStrip lang={lang} />
         <WorkspaceShowcase lang={lang} workspaces={showcase.workspaces} />
         <WhyChoose lang={lang} />
+        <PlatformVideos lang={lang} />
         <HowItWorks lang={lang} />
         <FeaturedListings lang={lang} listings={showcase.listings} covers={showcase.covers} />
         <Capabilities lang={lang} />

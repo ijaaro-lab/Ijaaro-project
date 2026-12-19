@@ -2,7 +2,6 @@ import { Suspense, useEffect, useId, useState } from "react";
 import { NavLink, Outlet, useLocation, Link, useNavigate } from "react-router-dom";
 import {
   Bell,
-  ChevronsUpDown,
   LogOut,
   Menu,
   Plus,
@@ -60,6 +59,7 @@ function pageTitle(pathname: string, isSuperAdmin: boolean) {
   if (pathname.startsWith("/app/admin/payments")) return "Payments";
   if (pathname.startsWith("/app/admin/reports")) return "Reports";
   if (pathname.startsWith("/app/admin/audit")) return "Audit history";
+  if (pathname.startsWith("/app/admin/videos")) return "Platform videos";
   if (pathname === "/app/admin" || pathname === "/app/admin/") return "Overview";
   if (pathname.startsWith("/app/admin")) return "Platform dashboard";
   if (pathname.startsWith("/app/landlord/properties")) return "Properties";
@@ -162,14 +162,6 @@ export function AppShell() {
 
   const tenantSearch = tenantSearchSuffix(activeMembership?.tenant.slug);
   const tenantType = activeMembership?.tenant.tenant_type;
-  const workspaceKindLabel =
-    tenantType === "landlord"
-      ? "Landlord workspace"
-      : tenantType === "water_company"
-        ? "Water company"
-        : tenantType === "electricity_company"
-          ? "Electricity company"
-          : roleLabel;
   const canAddProperty =
     !isSuperAdmin &&
     tenantType === "landlord" &&
@@ -226,22 +218,6 @@ export function AppShell() {
         ) : (
           <BrandLockup className="h-9" />
         )}
-        <div className="mt-4 flex items-center gap-2.5 rounded-xl border border-sidebar-border bg-background px-2.5 py-2 dark:bg-white/[0.03]">
-          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-brand-green text-[11px] font-bold text-white dark:bg-brand-lime dark:text-[#04120a]">
-            {(isSuperAdmin ? "IJ" : (tenantDisplay || "WS")).slice(0, 2).toUpperCase()}
-          </span>
-          <span className="min-w-0 flex-1 leading-tight">
-            <span className="block truncate text-[12px] font-semibold text-foreground">
-              {isSuperAdmin ? "IJAARO Platform" : tenantDisplay || "Workspace"}
-            </span>
-            <span className="block truncate text-[10px] text-muted-foreground">
-              {isSuperAdmin ? "Super Admin console" : workspaceKindLabel}
-            </span>
-          </span>
-          {memberships.length > 1 && !isSuperAdmin ? (
-            <ChevronsUpDown className="h-3.5 w-3.5 shrink-0 text-muted-foreground" aria-hidden />
-          ) : null}
-        </div>
       </div>
 
       <nav

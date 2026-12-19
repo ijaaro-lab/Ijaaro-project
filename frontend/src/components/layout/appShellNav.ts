@@ -6,6 +6,7 @@ import {
   CreditCard,
   Droplets,
   FileText,
+  Film,
   Home,
   LayoutDashboard,
   Search,
@@ -177,6 +178,7 @@ export function navForRole(
         icon: BarChart3,
         section: "Operations",
       },
+      { to: "/app/admin/videos", label: "Platform videos", icon: Film, section: "Content" },
       { to: "/app/admin/audit", label: "Audit", icon: Activity, section: "Security" },
       { to: "/app/account", label: "Account", icon: UserRound },
     ];

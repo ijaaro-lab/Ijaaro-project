@@ -5,7 +5,7 @@ import {
   Droplets,
   Eye,
   EyeOff,
-  Globe,
+  Home,
   Loader2,
   Lock,
   Mail,
@@ -620,7 +620,7 @@ export function LoginPage() {
                   ) : null}
                 </FieldLabel>
                 <div className="flex h-11 items-center gap-2 rounded-xl border border-border bg-card px-3 transition focus-within:border-brand-water focus-within:ring-2 focus-within:ring-brand-water/20 dark:border-white/10 dark:bg-white/[0.03]">
-                  <Globe className="h-4 w-4 shrink-0 text-muted-foreground" />
+                  <Home className="h-4 w-4 shrink-0 text-brand-power" />
                   {tenantSlug ? (
                     <input
                       id="login-workspace"

@@ -27,6 +27,7 @@ const AdminPropertiesPage = lazyPage("admin", () => import("@/pages/admin/AdminP
 const AdminUtilityOpsPage = lazyPage("admin", () => import("@/pages/admin/AdminUtilityOpsPage"), "AdminUtilityOpsPage");
 const AdminPaymentsPage = lazyPage("admin", () => import("@/pages/admin/AdminPaymentsPage"), "AdminPaymentsPage");
 const AdminReportsPage = lazyPage("admin", () => import("@/pages/admin/AdminReportsPage"), "AdminReportsPage");
+const PlatformVideosPage = lazyPage("admin", () => import("@/pages/admin/PlatformVideosPage"), "PlatformVideosPage");
 const AuditPage = lazyPage("admin", () => import("@/pages/admin/AuditPage"), "AuditPage");
 const LandlordHome = lazyPage("landlord", () => import("@/pages/landlord/LandlordHome"), "LandlordHome");
 const PropertiesPage = lazyPage("landlord", () => import("@/pages/landlord/PropertiesPage"), "PropertiesPage");
@@ -283,6 +284,7 @@ export default function App() {
                 />
                 <Route path="admin/payments" element={<AdminPaymentsPage />} />
                 <Route path="admin/reports" element={<AdminReportsPage />} />
+                <Route path="admin/videos" element={<PlatformVideosPage />} />
                 <Route path="admin/audit" element={<AuditPage />} />
               </Route>
             </Route>
