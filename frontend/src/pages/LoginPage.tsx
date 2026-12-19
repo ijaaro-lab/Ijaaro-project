@@ -5,7 +5,6 @@ import {
   Droplets,
   Eye,
   EyeOff,
-  Home,
   Loader2,
   Lock,
   Mail,
@@ -29,12 +28,8 @@ import {
 } from "@/lib/roles";
 import {
   readTenantSlugFromHost,
-  slugifyTenantName,
-  tenantBaseDomain,
   tenantSearchSuffix,
-  tenantSubdomainLabel,
   tenantWorkspaceUrl,
-  usesTenantSearchParam,
 } from "@/lib/tenant";
 import { cn } from "@/lib/utils";
 import type { AppRole, Tenant, TenantMembership, TenantType } from "@/types/database";
@@ -153,7 +148,6 @@ export function LoginPage() {
   const isPlatformLogin = !tenantSlug;
   const [lang] = useLang();
   const [audience, setAudience] = useState<"staff" | "renter">("staff");
-  const [workspaceInput, setWorkspaceInput] = useState("");
   const [slide, setSlide] = useState(0);
   const [email, setEmail] = useState(() => params.get("email")?.trim() ?? "");
   const [password, setPassword] = useState("");
@@ -284,25 +278,6 @@ export function LoginPage() {
     return () => window.clearInterval(id);
   }, []);
 
-  /** Typed workspace on the platform login → open that workspace's own sign-in page. */
-  const workspaceKey = (() => {
-    const base = tenantBaseDomain();
-    let raw = workspaceInput.trim().toLowerCase();
-    if (base && raw.endsWith(`.${base}`)) raw = raw.slice(0, -(base.length + 1));
-    if (raw.endsWith(".localhost")) raw = raw.slice(0, -".localhost".length);
-    return raw ? slugifyTenantName(raw) : "";
-  })();
-
-  const goToWorkspaceLogin = (key: string) => {
-    const emailPart = email.trim() ? `&email=${encodeURIComponent(email.trim())}` : "";
-    if (usesTenantSearchParam()) {
-      navigate(`/login?tenant=${encodeURIComponent(key)}${emailPart}`);
-      return;
-    }
-    const root = tenantWorkspaceUrl(key).replace(/\/$/, "");
-    window.location.assign(`${root}/login${emailPart ? `?${emailPart.slice(1)}` : ""}`);
-  };
-
   const signInWithGoogle = async () => {
     setError(null);
     setGoogleBusy(true);
@@ -347,10 +322,6 @@ export function LoginPage() {
 
   const onSubmit = async (e: FormEvent) => {
     e.preventDefault();
-    if (isPlatformLogin && workspaceKey) {
-      goToWorkspaceLogin(workspaceKey);
-      return;
-    }
     setSubmitting(true);
     setError(null);
     const result = await signIn(email.trim(), password);
@@ -405,7 +376,6 @@ export function LoginPage() {
   const ctaStyle = tenantSlug && accent ? { backgroundColor: accent, color: "#ffffff" } : undefined;
   const homeHref = tenantSlug ? tenantWorkspaceUrl(tenantSlug) : "/";
   const current = SLIDES[slide];
-  const typedWorkspace = isPlatformLogin && Boolean(workspaceKey);
 
   return (
     <div className="flex min-h-screen bg-background text-foreground">
@@ -518,13 +488,13 @@ export function LoginPage() {
               <span className="w-3/4 bg-brand-teal dark:bg-brand-lime" />
               <span className="w-1/4 bg-brand-power" />
             </div>
-            <h1 className="font-display text-[2rem] font-extrabold tracking-tight text-foreground">
+            <h1 className="text-center font-display text-[2rem] font-extrabold tracking-tight text-foreground">
               {tr(lang, "Welcome back", "Ku soo dhowow")}{" "}
               <span className="inline-block origin-[70%_70%] animate-[ij-wiggle_1.2s_ease-in-out_2]">
                 👋
               </span>
             </h1>
-            <p className="mt-1.5 text-[14px] text-muted-foreground">
+            <p className="mx-auto mt-1.5 max-w-[340px] text-center text-[14px] text-muted-foreground">
               {tenantSlug
                 ? tr(
                     lang,
@@ -567,12 +537,7 @@ export function LoginPage() {
                   </button>
                 ))}
               </div>
-            ) : (
-              <div className="mt-6 inline-flex items-center gap-2 rounded-full border border-brand-green/30 bg-brand-green/10 px-3 py-1 text-[12px] font-semibold text-brand-green dark:border-brand-lime/30 dark:text-brand-lime">
-                <ShieldCheck className="h-3.5 w-3.5" />
-                {tr(lang, "Platform admin sign in", "Gelitaanka maamulaha madasha")}
-              </div>
-            )}
+) : null}
 
             {!isSupabaseConfigured && (
               <div className="mt-4 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800 dark:border-amber-900 dark:bg-amber-950/40 dark:text-amber-100">
@@ -593,7 +558,7 @@ export function LoginPage() {
               type="button"
               onClick={() => void signInWithGoogle()}
               disabled={googleBusy || submitting || !isSupabaseConfigured}
-              className="group mt-5 flex h-11 w-full items-center justify-center gap-3 rounded-xl border border-border bg-card text-[14px] font-semibold text-foreground shadow-sm transition-all hover:-translate-y-0.5 hover:border-brand-teal/40 hover:shadow-md active:scale-[0.98] disabled:pointer-events-none disabled:opacity-60 dark:border-white/15 dark:bg-white/[0.04] dark:hover:border-brand-lime/50"
+              className="group mt-6 flex h-11 w-full items-center justify-center gap-3 rounded-xl border border-border bg-card text-[14px] font-semibold text-foreground shadow-sm transition-all hover:-translate-y-0.5 hover:border-brand-teal/40 hover:shadow-md active:scale-[0.98] disabled:pointer-events-none disabled:opacity-60 dark:border-white/15 dark:bg-white/[0.04] dark:hover:border-brand-lime/50"
             >
               {googleBusy ? (
                 <Loader2 className="h-5 w-5 animate-spin" />
@@ -611,56 +576,6 @@ export function LoginPage() {
 
             <form className="mt-5 space-y-4" onSubmit={(e) => void onSubmit(e)}>
               <div>
-                <FieldLabel htmlFor="login-workspace">
-                  {tr(lang, "Workspace", "Workspace")}
-                  {isPlatformLogin ? (
-                    <span className="ml-1 font-normal text-muted-foreground">
-                      {tr(lang, "(optional)", "(ikhtiyaari)")}
-                    </span>
-                  ) : null}
-                </FieldLabel>
-                <div className="flex h-11 items-center gap-2 rounded-xl border border-border bg-card px-3 transition focus-within:border-brand-water focus-within:ring-2 focus-within:ring-brand-water/20 dark:border-white/10 dark:bg-white/[0.03]">
-                  <Home className="h-4 w-4 shrink-0 text-brand-power" />
-                  {tenantSlug ? (
-                    <input
-                      id="login-workspace"
-                      readOnly
-                      value={tenantSubdomainLabel(tenantSlug)}
-                      className="font-mono-num min-w-0 flex-1 bg-transparent text-[13px] text-foreground outline-none"
-                    />
-                  ) : (
-                    <>
-                      <input
-                        id="login-workspace"
-                        type="text"
-                        autoComplete="off"
-                        spellCheck={false}
-                        placeholder="your-company"
-                        value={workspaceInput}
-                        onChange={(e) => setWorkspaceInput(e.target.value)}
-                        disabled={submitting}
-                        className="font-mono-num min-w-0 flex-1 bg-transparent text-[13px] text-foreground outline-none placeholder:text-muted-foreground"
-                      />
-                      {tenantBaseDomain() ? (
-                        <span className="font-mono-num shrink-0 rounded-md bg-muted px-2 py-0.5 text-[11px] text-muted-foreground dark:bg-white/5">
-                          .{tenantBaseDomain()}
-                        </span>
-                      ) : null}
-                    </>
-                  )}
-                </div>
-                {typedWorkspace ? (
-                  <p className="mt-1.5 text-[11px] text-muted-foreground">
-                    {tr(
-                      lang,
-                      "We'll open that workspace's own sign-in page.",
-                      "Waxaan furi doonnaa bogga gelitaanka workspace-kaas.",
-                    )}
-                  </p>
-                ) : null}
-              </div>
-
-              <div>
                 <FieldLabel htmlFor="login-email">
                   {isPlatformLogin
                     ? tr(lang, "Admin email", "Iimaylka maamulaha")
@@ -672,7 +587,7 @@ export function LoginPage() {
                     id="login-email"
                     type="email"
                     autoComplete="email"
-                    required={!typedWorkspace}
+                    required
                     placeholder={
                       isPlatformLogin
                         ? "admin@example.com"
@@ -688,8 +603,7 @@ export function LoginPage() {
                 </div>
               </div>
 
-              {!typedWorkspace && (
-                <div>
+              <div>
                   <FieldLabel htmlFor="login-password">{tr(lang, "Password", "Furaha sirta")}</FieldLabel>
                   <div className="relative">
                     <Lock className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
@@ -713,8 +627,7 @@ export function LoginPage() {
                       {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                     </button>
                   </div>
-                </div>
-              )}
+              </div>
 
               {error && (
                 <p
@@ -735,11 +648,6 @@ export function LoginPage() {
                   <>
                     <Loader2 className="h-4 w-4 animate-spin" />
                     {tr(lang, "Signing in…", "Waa la galayaa…")}
-                  </>
-                ) : typedWorkspace ? (
-                  <>
-                    {tr(lang, "Continue to workspace", "U gudub workspace-ka")}
-                    <ArrowRight className="h-4 w-4 transition group-hover:translate-x-1" />
                   </>
                 ) : (
                   <>
