@@ -381,7 +381,8 @@ export function CreateWorkspacePage() {
       /* ignore */
     }
     setStep(4);
-    window.location.assign(workspaceUrl);
+    // Don't open the portal of a pending workspace: the public cannot see it until approval.
+    if (tenant.status !== "pending") window.location.assign(workspaceUrl);
   };
 
   const registerAndSignIn = async () => {
@@ -731,11 +732,14 @@ export function CreateWorkspacePage() {
               </span>
             </div>
             <h1 className="mt-6 font-display text-3xl font-extrabold tracking-tight text-foreground sm:text-4xl">
-              Your workspace is ready
+              {result.tenant.status === "pending"
+                ? "Submitted for approval"
+                : "Your workspace is ready"}
             </h1>
             <p className="mt-3 text-muted-foreground">
-              Opening your public portal… Share this subdomain with your team. Only your admin and
-              invited members can sign in there.
+              {result.tenant.status === "pending"
+                ? "An IJAARO administrator must approve this company before it can manage properties, meters or bills. Sign in here again to check its status."
+                : "Opening your public portal… Share this subdomain with your team. Only your admin and invited members can sign in there."}
             </p>
             <div className="mt-7 overflow-hidden rounded-3xl border border-border bg-card text-left shadow-sm dark:border-white/10 dark:bg-[#08201c]">
               <div className="flex h-1.5" aria-hidden>
@@ -749,7 +753,7 @@ export function CreateWorkspacePage() {
                   </span>
                   <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/10 px-2.5 py-1 text-emerald-700 dark:text-emerald-300">
                     <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
-                    Active
+                    {result.tenant.status === "pending" ? "Pending approval" : "Active"}
                   </span>
                   <span className="font-mono text-muted-foreground">{tenantSubdomainLabel(result.subdomain)}</span>
                 </div>
@@ -759,6 +763,11 @@ export function CreateWorkspacePage() {
                 <p className="mt-1.5 break-all font-mono text-sm font-semibold text-foreground">
                   {result.workspaceUrl}
                 </p>
+                {result.tenant.status === "pending" ? (
+                  <p className="mt-3 text-sm text-muted-foreground">
+                    This address becomes public only after approval.
+                  </p>
+                ) : (
                 <div className="mt-5 flex flex-wrap gap-2">
                   <Button
                     type="button"
@@ -776,6 +785,7 @@ export function CreateWorkspacePage() {
                     </Button>
                   </a>
                 </div>
+                )}
               </div>
             </div>
           </div>

@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { Building2, Droplets, LayoutDashboard, X, Zap } from "lucide-react";
 import { useAuth } from "@/auth/AuthProvider";
@@ -78,6 +78,10 @@ export function TenantLandingPage({ tenantKey }: { tenantKey?: string }) {
   });
   const [enteringDashboard, setEnteringDashboard] = useState(false);
 
+  // A pending workspace resolves only for its members, so resolve again when the viewer changes.
+  const viewerId = session?.user?.id ?? null;
+  const resolvedKey = useRef<string | null>(null);
+
   useEffect(() => {
     let cancelled = false;
     async function load() {
@@ -86,7 +90,9 @@ export function TenantLandingPage({ tenantKey }: { tenantKey?: string }) {
         setLoading(false);
         return;
       }
-      setLoading(true);
+      // No spinner when only the viewer changed: it would unmount the sign-in panel.
+      const firstLoad = resolvedKey.current !== key;
+      if (firstLoad) setLoading(true);
       try {
         const rpc = supabase.rpc("resolve_tenant_workspace", { p_key: key });
         const timeout = new Promise<{ data: null; error: { message: string } }>(
@@ -98,6 +104,9 @@ export function TenantLandingPage({ tenantKey }: { tenantKey?: string }) {
         );
         const { data, error: rpcError } = await Promise.race([rpc, timeout]);
         if (cancelled) return;
+        resolvedKey.current = key;
+        // A failed refresh must not remove a workspace that is already on screen.
+        if (rpcError && !firstLoad) return;
         if (rpcError || !data) {
           setNotFound(true);
           setWorkspace(null);
@@ -118,7 +127,7 @@ export function TenantLandingPage({ tenantKey }: { tenantKey?: string }) {
     return () => {
       cancelled = true;
     };
-  }, [key]);
+  }, [key, viewerId]);
 
   useEffect(() => {
     if (typeof window === "undefined") return;
@@ -326,6 +335,14 @@ export function TenantLandingPage({ tenantKey }: { tenantKey?: string }) {
         <a href={platformHomeUrl()} className="mt-6 inline-flex">
           <Button variant="primary">Back to IJAARO</Button>
         </a>
+        {key && !session ? (
+          <Link
+            to={withTenantSearch("/login", key)}
+            className="mt-4 text-sm font-semibold text-brand-blue hover:underline"
+          >
+            Already a member? Sign in
+          </Link>
+        ) : null}
       </div>
     );
   }

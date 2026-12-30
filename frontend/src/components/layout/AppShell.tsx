@@ -418,6 +418,15 @@ export function AppShell() {
           </div>
         </header>
         <main className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden bg-background p-4 sm:p-6">
+          {activeMembership?.tenant.status === "pending" && !isSuperAdmin && (
+            <p
+              role="status"
+              className="mx-auto mb-4 w-full max-w-6xl rounded-xl border border-amber-500/40 bg-amber-500/10 px-4 py-3 text-sm font-medium text-amber-800 dark:text-amber-200"
+            >
+              This workspace is waiting for approval. Its public page is hidden, and you cannot manage
+              members, branding or company records until an IJAARO administrator approves it.
+            </p>
+          )}
           <div key={location.pathname} className="animate-fade-up mx-auto w-full max-w-6xl">
             <Suspense fallback={<OutletFallback />}>
               <Outlet />

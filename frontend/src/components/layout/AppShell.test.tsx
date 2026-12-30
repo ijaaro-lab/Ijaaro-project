@@ -178,3 +178,22 @@ describe("AppShell navigation", () => {
     expect(within(drawer).getByRole("link", { name: /tenancies & rent/i })).toBeTruthy();
   });
 });
+
+describe("AppShell pending workspace notice", () => {
+  const company = (status: "active" | "pending") => {
+    const m = mem({ id: "w", role: "utility_admin", tenantType: "water_company" });
+    return { ...m, tenant: { ...m.tenant, status } };
+  };
+
+  it("tells a pending company that it is waiting for approval", () => {
+    const m = company("pending");
+    renderShell("/app/water", { memberships: [m], activeMembership: m, primaryRole: m.role });
+    expect(screen.getByRole("status")).toHaveTextContent(/waiting for approval.*public page is hidden.*members, branding/i);
+  });
+
+  it("shows no notice for an active company", () => {
+    const m = company("active");
+    renderShell("/app/water", { memberships: [m], activeMembership: m, primaryRole: m.role });
+    expect(screen.queryByText(/waiting for approval/i)).not.toBeInTheDocument();
+  });
+});
